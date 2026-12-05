@@ -7,7 +7,7 @@ const PX_CM = 96 / 2.54;               // 100 % = tamaño real en pantalla
 const PT_CM = 2.54 / 72;               // puntos de PDF a cm
 const SNAP_PX = 7;                     // distancia del imán, en px de pantalla
 const NUDGE = 0.1, NUDGE_GRANDE = 1;   // flechas, en cm
-const FORMATOS = [['33 × 48 cm (A3+)', 33, 48], ['33 × 53 cm', 33, 53], ['33 × 66 cm', 33, 66], ['A3 (29,7 × 42 cm)', 29.7, 42], ['A4 (21 × 29,7 cm)', 21, 29.7]];
+const FORMATOS = [['Súper A3 (33 × 48 cm)', 33, 48], ['A3 (29,7 × 42 cm)', 29.7, 42], ['A4 (21 × 29,7 cm)', 21, 29.7], ['Oficio (21,6 × 33 cm)', 21.6, 33], ['33 × 53 cm', 33, 53], ['33 × 66 cm', 33, 66]];
 
 const E = {
     hoja: { w: 33, h: 48 },
@@ -17,7 +17,7 @@ const E = {
     view: { s: 10, ox: 0, oy: 0 }, ajustado: true,
     tool: 'sel', espacio: false,
     hist: [], fut: [], clip: null, pegadas: 0, ultimoDup: null,
-    snapObj: true, snapGrid: false, grilla: true, proporcion: true, sangIgual: true,
+    snapObj: true, snapGrid: false, grilla: true, verSang: true, proporcion: true, sangIgual: true,
     guias: [], drag: null, nextId: 1, nextAsset: 1,
 };
 let D = {};                   // referencias al DOM
@@ -46,9 +46,11 @@ function unir(cajas) {
     cajas.forEach(c => { x1 = Math.min(x1, c.x); y1 = Math.min(y1, c.y); x2 = Math.max(x2, c.x + c.w); y2 = Math.max(y2, c.y + c.h); });
     return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 }
-function aviso(msg, error) {
+function aviso(msg, error, boton) {
     const t = D.toast; t.textContent = msg; t.classList.toggle('error', !!error); t.classList.add('visible');
-    clearTimeout(aviso.t); aviso.t = setTimeout(() => t.classList.remove('visible'), error ? 6000 : 2800);
+    t.classList.toggle('con-boton', !!boton);
+    if (boton) { const b = document.createElement('button'); b.type = 'button'; b.textContent = boton.texto; b.onclick = () => { t.classList.remove('visible'); boton.fn(); }; t.append(' ', b); }
+    clearTimeout(aviso.t); aviso.t = setTimeout(() => t.classList.remove('visible'), boton ? 12000 : error ? 6000 : 2800);
 }
 
 // ---------------------------------------------------------------- historial
@@ -107,12 +109,13 @@ async function importar(files) {
     nuevos.forEach(n => { const p = ubicarLibre(n.w, n.h); n.x = p.x; n.y = p.y; E.objs.push(n); });
     E.sel = new Set(nuevos.map(n => n.id));
     todo();
+    sugerirSeparar(nuevos);
 }
 function nuevoArte(assetId, nombre, w, h) {
     return { id: E.nextId++, tipo: 'arte', asset: assetId, nombre, x: 0, y: 0, w, h, rot: 0, sang: S0(), modo: 'estirar', marcas: false, bloq: false };
 }
 function ajustarAHoja(w, h, nombre) {
-    const k = Math.min(1, (E.hoja.w * 0.95) / w, (E.hoja.h * 0.95) / h);
+    const k = Math.min(1, (E.hoja.w + 1e-3) / w, (E.hoja.h + 1e-3) / h);   // solo se achica si de verdad no entra
     if (k < 1) aviso(`«${nombre}» es más grande que la hoja: lo achiqué al ${Math.round(k * 100)} %.`);
     return [w * k, h * k];
 }
@@ -175,7 +178,7 @@ async function importarPDF(file, ext) {
         const tieneSangrado = extra.t + extra.r + extra.b + extra.l > 0.01;
         if (tieneSangrado) conSangrado++;
         const id = E.nextAsset++;
-        E.assets.set(id, { kind: 'pdf', page, natW: vp.width, natH: vp.height, trim, sangArchivo: extra, tieneSangrado, realW, realH, bytes, pageNum: i, cache: null, pend: null, version: 0 });
+        E.assets.set(id, { kind: 'pdf', page, natW: vp.width, natH: vp.height, trim, sangArchivo: extra, tieneSangrado, realW, realH, bytes, pageNum: i, doc: pdf, cache: null, pend: null, version: 0 });
         const nombre = pdf.numPages > 1 ? `${file.name} · pág. ${i}` : file.name;
         const [w, h] = ajustarAHoja(realW, realH, nombre);
         const o = nuevoArte(id, nombre, w, h);
@@ -211,11 +214,13 @@ async function importarSVG(file) {
     // tamaño intrínseco en px para que el navegador lo dibuje nítido a cualquier escala
     svg.setAttribute('width', (w / 2.54 * 96).toFixed(3));
     svg.setAttribute('height', (h / 2.54 * 96).toFixed(3));
+    const vbFinal = tieneVb ? vb : [0, 0, w / 2.54 * 96, h / 2.54 * 96];      // sin viewBox las unidades son px
+    svg.setAttribute('viewBox', vbFinal.join(' '));
     if (!tieneVb) svg.setAttribute('preserveAspectRatio', 'none');
-    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
-    const img = await cargarImg(url);
+    const svgTexto = new XMLSerializer().serializeToString(svg);
+    const img = await cargarImg(URL.createObjectURL(new Blob([svgTexto], { type: 'image/svg+xml' })));
     const id = E.nextAsset++;
-    E.assets.set(id, { kind: 'svg', img, natW: w / 2.54 * 96, natH: h / 2.54 * 96, realW: w, realH: h, version: 0 });
+    E.assets.set(id, { kind: 'svg', img, natW: w / 2.54 * 96, natH: h / 2.54 * 96, realW: w, realH: h, svgTexto, vb: vbFinal, version: 0 });
     const [ww, hh] = ajustarAHoja(w, h, file.name);
     return nuevoArte(id, file.name, ww, hh);
 }
@@ -264,16 +269,262 @@ function ubicarLibre(w, h) {
     return { x: Math.max(0, (E.hoja.w - w) / 2), y: Math.max(0, (E.hoja.h - h) / 2) };
 }
 
+// ---------------------------------------------------------------- separar elementos (por capas y por islas)
+// Una plancha de Illustrator entra como una sola página. Esto busca los dibujos sueltos que hay adentro
+// (y las capas, si el archivo las trae) y convierte cada uno en un objeto. Los PDF y SVG siguen siendo vectoriales:
+// cada pieza es un recorte del original que se vuelve a dibujar a la resolución que haga falta.
+const areaFuente = a => a.trim || { x: 0, y: 0, w: a.natW, h: a.natH };
+const unidadesPorCm = a => areaFuente(a).w / a.realW;
+async function configCapa(a, soloId) {
+    const cfg = await a.doc.getOptionalContentConfig();
+    Object.keys(cfg.getGroups() || {}).forEach(id => cfg.setVisibility(id, id === soloId));
+    return cfg;
+}
+const capasSVG = doc => [...doc.documentElement.children].filter(n => n.nodeName.toLowerCase() === 'g');
+async function capasDe(a) {          // [{id, nombre}] cuando el archivo trae más de una capa
+    if (a.capa != null) return [];
+    if (a.kind === 'pdf' && a.doc) {
+        try {
+            const g = (await a.doc.getOptionalContentConfig()).getGroups() || {};
+            return Object.entries(g).map(([id, gr]) => ({ id, nombre: gr.name || 'Capa' }));
+        } catch (e) { return []; }
+    }
+    if (a.kind === 'svg' && a.svgTexto) {
+        const gs = capasSVG(new DOMParser().parseFromString(a.svgTexto, 'image/svg+xml'));
+        return gs.map((g, i) => ({ id: i, nombre: g.getAttribute('data-name') || g.getAttribute('inkscape:label') || (g.id || '').replace(/_/g, ' ') || `Capa ${i + 1}` }));
+    }
+    return [];
+}
+function textoSVG(a, capa, vb, wPx, hPx) {     // el SVG original con otro viewBox y, si hace falta, una sola capa visible
+    const doc = new DOMParser().parseFromString(a.svgTexto, 'image/svg+xml'), svg = doc.documentElement;
+    if (capa != null) capasSVG(doc).forEach((g, i) => { if (i !== capa) g.setAttribute('display', 'none'); });
+    if (vb) { svg.setAttribute('viewBox', vb.join(' ')); svg.setAttribute('preserveAspectRatio', 'none'); }
+    if (wPx) { svg.setAttribute('width', wPx); svg.setAttribute('height', hPx); }
+    return new XMLSerializer().serializeToString(svg);
+}
+async function pintarRegion(a, r, ppu, capa) {  // r en unidades del archivo, ppu = px por unidad
+    const W = Math.max(1, Math.ceil(r.w * ppu)), H = Math.max(1, Math.ceil(r.h * ppu));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (a.kind === 'pdf') {
+        const vp = a.page.getViewport({ scale: ppu, offsetX: -r.x * ppu, offsetY: -r.y * ppu });
+        const op = { canvasContext: ctx, viewport: vp, background: 'rgba(0,0,0,0)' };
+        if (capa != null) op.optionalContentConfigPromise = configCapa(a, capa);
+        await a.page.render(op).promise;
+    } else if (a.kind === 'svg' && a.svgTexto) {
+        // se dibuja el recorte como vector, al tamaño pedido
+        const vb = a.vb, kx = vb[2] / a.natW, ky = vb[3] / a.natH;
+        const txt = textoSVG(a, capa, [vb[0] + r.x * kx, vb[1] + r.y * ky, r.w * kx, r.h * ky], W, H);
+        const img = await cargarImg(URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' })));
+        ctx.drawImage(img, 0, 0, W, H);
+    } else ctx.drawImage(a.img, r.x, r.y, r.w, r.h, 0, 0, W, H);
+    const mk = a.mascara;
+    if (mk) { ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(mk.canvas, (mk.x - r.x) * ppu, (mk.y - r.y) * ppu, mk.w * ppu, mk.h * ppu); }
+    return c;
+}
+const esBlanco = (d, k) => d[k] > 242 && d[k + 1] > 242 && d[k + 2] > 242;
+function mascara(c, sinBlanco) {
+    const W = c.width, H = c.height, d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data, n = W * H;
+    let blancos = 0;
+    if (sinBlanco == null) { for (let i = 0; i < n; i++) if (d[i * 4 + 3] > 200 && esBlanco(d, i * 4)) blancos++; sinBlanco = blancos > n * 0.25; }
+    const m = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { const k = i * 4; m[i] = d[k + 3] > 24 && !(sinBlanco && esBlanco(d, k)) ? 1 : 0; }
+    return { m, W, H, sinBlanco };
+}
+function dilatar(m, W, H, r) {
+    const a = new Uint8Array(W * H), b = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+        const f = y * W; let u = -1e9;
+        for (let x = 0; x < W; x++) { if (m[f + x]) u = x; if (x - u <= r) a[f + x] = 1; }
+        u = 1e9;
+        for (let x = W - 1; x >= 0; x--) { if (m[f + x]) u = x; if (u - x <= r) a[f + x] = 1; }
+    }
+    for (let x = 0; x < W; x++) {
+        let u = -1e9;
+        for (let y = 0; y < H; y++) { if (a[y * W + x]) u = y; if (y - u <= r) b[y * W + x] = 1; }
+        u = 1e9;
+        for (let y = H - 1; y >= 0; y--) { if (a[y * W + x]) u = y; if (u - y <= r) b[y * W + x] = 1; }
+    }
+    return b;
+}
+function islas(c, ppc) {          // cajas (en px del canvas) de cada grupo de dibujo separado de los demás
+    const { m, W, H, sinBlanco } = mascara(c);
+    const dil = dilatar(m, W, H, Math.max(1, Math.round(0.2 * ppc)));   // lo que está a menos de ~4 mm queda junto
+    const visto = new Int32Array(W * H), pila = new Int32Array(W * H);
+    let cajas = [], et = 0;
+    for (let i = 0; i < W * H; i++) {
+        if (!dil[i] || visto[i]) continue;
+        et++;
+        let top = 0, x1 = W, y1 = H, x2 = -1, y2 = -1; pila[top++] = i; visto[i] = et;
+        while (top) {
+            const p = pila[--top], x = p % W, y = (p - x) / W;
+            if (m[p]) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+            if (x > 0 && dil[p - 1] && !visto[p - 1]) { visto[p - 1] = et; pila[top++] = p - 1; }
+            if (x < W - 1 && dil[p + 1] && !visto[p + 1]) { visto[p + 1] = et; pila[top++] = p + 1; }
+            if (y > 0 && dil[p - W] && !visto[p - W]) { visto[p - W] = et; pila[top++] = p - W; }
+            if (y < H - 1 && dil[p + W] && !visto[p + W]) { visto[p + W] = et; pila[top++] = p + W; }
+        }
+        const chico = 0.05 * ppc;                                      // descarta motas de menos de medio milímetro
+        if (x2 >= 0 && (x2 - x1 + 1 >= chico || y2 - y1 + 1 >= chico)) cajas.push({ x: x1, y: y1, w: x2 - x1 + 1, h: y2 - y1 + 1, et: [et] });
+    }
+    const dentro = (A, B) => A.x >= B.x && A.y >= B.y && A.x + A.w <= B.x + B.w && A.y + A.h <= B.y + B.h;
+    for (let cambio = true; cambio;) {                                  // lo que queda adentro de otro (un texto dentro de un marco) va junto
+        cambio = false;
+        for (let i = 0; i < cajas.length && !cambio; i++) for (let j = i + 1; j < cajas.length; j++) {
+            const A = cajas[i], B = cajas[j];
+            if (dentro(A, B) || dentro(B, A)) {
+                cajas[i] = { ...unir([A, B]), et: A.et.concat(B.et) }; cajas.splice(j, 1); cambio = true; break;
+            }
+        }
+    }
+    cajas.sort((A, B) => (A.y - B.y) || (A.x - B.x));
+    // máscara de cada grupo: su zona (el dibujo + ~2 mm), para que el recorte no traiga pedazos de los vecinos
+    const r = Math.max(1, Math.round(0.2 * ppc)) + 1;
+    cajas.forEach(b => {
+        const x = Math.max(0, b.x - r), y = Math.max(0, b.y - r), w = Math.min(W, b.x + b.w + r) - x, h = Math.min(H, b.y + b.h + r) - y;
+        const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+        const ctx = mc.getContext('2d'), img = ctx.createImageData(w, h), set = new Set(b.et);
+        for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (set.has(visto[(y + yy) * W + x + xx])) img.data[(yy * w + xx) * 4 + 3] = 255;
+        ctx.putImageData(img, 0, 0);
+        b.mascara = { canvas: mc, x, y, w, h };
+    });
+    return { cajas, sinBlanco };
+}
+function cajaTinta(c, sinBlanco) {
+    const { m, W, H } = mascara(c, sinBlanco);
+    let x1 = W, y1 = H, x2 = -1, y2 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+    return x2 < 0 ? null : { x: x1, y: y1, w: x2 - x1 + 1, h: y2 - y1 + 1 };
+}
+async function buscarPiezas(a, fino) {   // [{r, capa, nombreCapa}] con r en unidades del archivo
+    const R = areaFuente(a), upc = unidadesPorCm(a);
+    const ppc0 = Math.min(40, 2400 / Math.max(a.realW, a.realH)), ppu0 = ppc0 / upc;
+    const capas = await capasDe(a);
+    const grupos = capas.length > 1 ? capas : [{ id: a.capa, nombre: null }];
+    const out = [];
+    for (const g of grupos) {
+        const { cajas, sinBlanco } = islas(await pintarRegion(a, R, ppu0, g.id), ppc0);
+        for (const b of cajas) {
+            let r = { x: R.x + b.x / ppu0, y: R.y + b.y / ppu0, w: b.w / ppu0, h: b.h / ppu0 };
+            const mk = b.mascara, mascara = cajas.length > 1 ? { canvas: mk.canvas, x: R.x + mk.x / ppu0, y: R.y + mk.y / ppu0, w: mk.w / ppu0, h: mk.h / ppu0 } : null;
+            if (fino) {                                                 // afinar el borde con un render mucho más grande
+                const x = Math.max(R.x, r.x - 2 / ppu0), y = Math.max(R.y, r.y - 2 / ppu0);
+                const rr = { x, y, w: Math.min(R.x + R.w, r.x + r.w + 2 / ppu0) - x, h: Math.min(R.y + R.h, r.y + r.h + 2 / ppu0) - y };
+                const ppu1 = Math.min(400 / upc, 3000 / Math.max(rr.w, rr.h));
+                const t = cajaTinta(await pintarRegion(a, rr, ppu1, g.id), sinBlanco);
+                if (t) r = { x: rr.x + t.x / ppu1, y: rr.y + t.y / ppu1, w: t.w / ppu1, h: t.h / ppu1 };
+            }
+            out.push({ r, capa: g.id, nombreCapa: g.nombre, mascara });
+        }
+    }
+    // marcas de corte de Illustrator (rayitas finas y cortas): no son diseños; se prenden las marcas del diseño al que rodean
+    const esMarca = p => Math.min(p.r.w, p.r.h) / upc < 0.06 && Math.max(p.r.w, p.r.h) / upc < 2.5;
+    const marcasSueltas = out.filter(esMarca);
+    if (marcasSueltas.length && marcasSueltas.length < out.length) {
+        const piezas = out.filter(p => !esMarca(p)), m = 2.5 * upc;
+        marcasSueltas.forEach(k => {
+            const cx = k.r.x + k.r.w / 2, cy = k.r.y + k.r.h / 2;
+            const p = piezas.find(p => cx >= p.r.x - m && cx <= p.r.x + p.r.w + m && cy >= p.r.y - m && cy <= p.r.y + p.r.h + m);
+            if (p) p.marcas = true;
+        });
+        out.length = 0; out.push(...piezas);
+    }
+    const igualAlTodo = out.length === 1 && out[0].capa === a.capa && Math.abs(out[0].r.w - R.w) < R.w * 0.01 && Math.abs(out[0].r.h - R.h) < R.h * 0.01;
+    return igualAlTodo ? [] : out;
+}
+async function assetPieza(a, r, capa, mascara) {
+    mascara = mascara || a.mascara || null;
+    const upc = unidadesPorCm(a), realW = r.w / upc, realH = r.h / upc;
+    if (a.kind === 'pdf') return { ...a, trim: r, reg: r, capa, mascara, sangArchivo: S0(), tieneSangrado: false, realW, realH, cache: null, pend: null, version: 0 };
+    if (a.kind === 'svg' && a.svgTexto) {
+        const vb = a.vb, kx = vb[2] / a.natW, ky = vb[3] / a.natH, vb2 = [vb[0] + r.x * kx, vb[1] + r.y * ky, r.w * kx, r.h * ky];
+        const svgTexto = textoSVG(a, capa, vb2, r.w, r.h);
+        const img = await cargarImg(URL.createObjectURL(new Blob([svgTexto], { type: 'image/svg+xml' })));
+        const m = mascara && { ...mascara, x: mascara.x - r.x, y: mascara.y - r.y };
+        return { kind: 'svg', img, natW: r.w, natH: r.h, realW, realH, svgTexto, vb: vb2, capa, mascara: m, version: 0 };
+    }
+    const x = Math.floor(r.x), y = Math.floor(r.y), w = Math.ceil(r.x + r.w) - x, h = Math.ceil(r.y + r.h) - y;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d'); cx.drawImage(a.img, x, y, w, h, 0, 0, w, h);
+    if (mascara) { cx.globalCompositeOperation = 'destination-in'; cx.drawImage(mascara.canvas, mascara.x - x, mascara.y - y, mascara.w, mascara.h); }
+    return { kind: 'raster', img: c, natW: w, natH: h, realW: w / upc, realH: h / upc, ppp: a.ppp, version: 0 };
+}
+function ubicarPieza(o, a, r) {       // recorte del archivo -> caja en la hoja, respetando el giro del objeto
+    const R = areaFuente(a);
+    const u0 = (r.x - R.x) / R.w, v0 = (r.y - R.y) / R.h, u1 = u0 + r.w / R.w, v1 = v0 + r.h / R.h;
+    const gira = { 0: (u, v) => [u, v], 90: (u, v) => [1 - v, u], 180: (u, v) => [1 - u, 1 - v], 270: (u, v) => [v, 1 - u] }[o.rot] || ((u, v) => [u, v]);
+    const pts = [gira(u0, v0), gira(u1, v1)];
+    const fx1 = Math.min(pts[0][0], pts[1][0]), fx2 = Math.max(pts[0][0], pts[1][0]), fy1 = Math.min(pts[0][1], pts[1][1]), fy2 = Math.max(pts[0][1], pts[1][1]);
+    return { x: o.x + fx1 * o.w, y: o.y + fy1 * o.h, w: (fx2 - fx1) * o.w, h: (fy2 - fy1) * o.h };
+}
+let separando = false;
+async function separar() {
+    const objs = seleccionados().filter(o => !esLinea(o) && !o.bloq);
+    if (!objs.length) { aviso('Seleccioná primero el diseño que querés separar.'); return; }
+    if (separando) return;
+    separando = true; aviso('Buscando los elementos del diseño…');
+    const antes = foto(), nuevos = [];
+    let separados = 0, vector = true;
+    try {
+        for (const o of objs) {
+            const a = E.assets.get(o.asset);
+            const piezas = await buscarPiezas(a, true);
+            if (!piezas.length || !E.objs.includes(o)) continue;
+            const hechos = [];
+            const varias = piezas.length > 1;
+            for (let i = 0; i < piezas.length; i++) {
+                const pz = piezas[i], na = await assetPieza(a, pz.r, pz.capa, pz.mascara), id = E.nextAsset++;
+                E.assets.set(id, na);
+                if (na.kind === 'raster') vector = false;
+                const c = ubicarPieza(o, a, pz.r);
+                const n = { ...nuevoArte(id, '', c.w, c.h), x: c.x, y: c.y, rot: o.rot, marcas: o.marcas || !!pz.marcas };
+                const iguales = piezas.filter(q => q.nombreCapa === pz.nombreCapa);
+                n.nombre = [o.nombre, pz.nombreCapa, iguales.length > 1 ? `elemento ${iguales.indexOf(pz) + 1}` : (!pz.nombreCapa && !varias ? 'recortado' : null)].filter(Boolean).join(' · ');
+                hechos.push(n);
+            }
+            const i = E.objs.indexOf(o);
+            E.objs.splice(i, 1, ...hechos);
+            E.sel.delete(o.id);
+            nuevos.push(...hechos); separados++;
+        }
+    } catch (err) {
+        console.error(err); aviso('No se pudo separar este diseño.', true); separando = false; return;
+    }
+    separando = false;
+    if (!separados) { aviso(objs.length === 1 ? 'Este diseño ya es un solo elemento: no hay nada para separar.' : 'Estos diseños ya son elementos sueltos: no hay nada para separar.'); return; }
+    guardar(antes);
+    E.sel = new Set(nuevos.map(n => n.id));
+    todo();
+    aviso(nuevos.length === 1
+        ? 'Listo: el elemento quedó recortado a su tamaño, sin la hoja vacía alrededor.'
+        : `Listo: ${nuevos.length} elementos sueltos. Cada uno se mueve por separado${vector ? ' y sigue siendo vectorial' : ''}.`);
+}
+async function sugerirSeparar(objs) {  // al subir una plancha armada, ofrecer separarla
+    for (const o of objs) {
+        const a = E.assets.get(o.asset);
+        if (!a || a.kind === 'raster' || a.realW * a.realH < 150) continue;
+        try {
+            const piezas = await buscarPiezas(a, false);
+            if (!piezas.length) continue;
+            const texto = piezas.length === 1 ? `«${o.nombre}» tiene un solo elemento con hoja vacía alrededor.` : `«${o.nombre}» tiene ${piezas.length} elementos adentro.`;
+            aviso(texto, false, { texto: piezas.length === 1 ? 'Recortarlo' : 'Separarlos', fn: () => { if (E.objs.includes(o)) { E.sel = new Set([o.id]); todo(); separar(); } } });
+            return;
+        } catch (e) { console.error(e); }
+    }
+}
+
 // ---------------------------------------------------------------- dibujar el arte (con sangrado) en un canvas
+const regionPDF = a => a.reg || { x: 0, y: 0, w: a.natW, h: a.natH };   // parte de la página que se dibuja (en puntos)
 function fuente(a, ladoPx) {      // devuelve algo dibujable con drawImage, o null si todavía se está preparando
     if (a.kind !== 'pdf') return a.img;
     const objetivo = Math.min(4096, Math.max(256, 2 ** Math.ceil(Math.log2(Math.max(1, ladoPx)))));
     if (a.cache && a.cache.lado >= objetivo) return a.cache.canvas;
     if (!a.pend || a.pend.lado < objetivo) {
-        const lado = objetivo, escala = lado / Math.max(a.natW, a.natH);
-        const vp = a.page.getViewport({ scale: escala });
-        const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
-        const tarea = a.page.render({ canvasContext: c.getContext('2d'), viewport: vp, background: 'rgba(0,0,0,0)' });
+        const R = regionPDF(a), lado = objetivo, escala = lado / Math.max(R.w, R.h);
+        const vp = a.page.getViewport({ scale: escala, offsetX: -R.x * escala, offsetY: -R.y * escala });
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(R.w * escala)); c.height = Math.max(1, Math.ceil(R.h * escala)); c._escala = escala;
+        const opciones = { canvasContext: c.getContext('2d'), viewport: vp, background: 'rgba(0,0,0,0)' };
+        if (a.capa != null) opciones.optionalContentConfigPromise = configCapa(a, a.capa);
+        const tarea = a.page.render(opciones);
         a.pend = { lado };
         tarea.promise.then(() => {
             if (!a.cache || a.cache.lado < lado) { a.cache = { lado, canvas: c }; a.version++; dibujar(); }
@@ -300,21 +551,23 @@ function pintarArte(o, div) {
     const tw = Math.max(1, Math.round(o.w * s * res)), th = Math.max(1, Math.round(o.h * s * res));
     const R = Math.max(0, cw - L - tw), B = Math.max(0, ch - T - th);
     // la página PDF se dibuja más grande que el corte cuando tiene sangrado propio
-    const pagina = a.kind === 'pdf' && a.trim ? Math.max(a.natW / a.trim.w, a.natH / a.trim.h) : 1;
+    const RG = a.kind === 'pdf' ? regionPDF(a) : { x: 0, y: 0, w: a.natW, h: a.natH };
+    const tr = a.trim || RG;
+    const pagina = Math.max(RG.w / tr.w, RG.h / tr.h);
     const ladoFuente = Math.max(cw, ch) * pagina;
     const src = fuente(a, ladoFuente);
     canvas.width = cw; canvas.height = ch;
     const ctx = canvas.getContext('2d');
     if (!src) { ctx.fillStyle = '#f1ece2'; ctx.fillRect(L, T, tw, th); div._geo = null; return; }
-    const esc = a.kind === 'pdf' ? src.width / a.natW : 1;                       // px de la fuente por punto PDF
-    const tr = a.kind === 'pdf' && a.trim ? a.trim : { x: 0, y: 0, w: a.kind === 'pdf' ? a.natW : src.width / esc, h: a.kind === 'pdf' ? a.natH : src.height / esc };
+    const esc = a.kind === 'pdf' ? src._escala : 1;                               // px de la fuente por punto PDF
+    const ox = a.kind === 'pdf' ? RG.x : 0, oy = a.kind === 'pdf' ? RG.y : 0;
     if (o.modo === 'archivo' && a.kind === 'pdf') {                                // sangrado tomado del propio archivo
         const k = (o.rot % 180 ? o.h : o.w) / a.realW, ptPorCm = 1 / (k * PT_CM);
         const sr = desrotar(sg, o.rot);
         const rx = tr.x - sr.l * ptPorCm, ry = tr.y - sr.t * ptPorCm, rw = tr.w + (sr.l + sr.r) * ptPorCm, rh = tr.h + (sr.t + sr.b) * ptPorCm;
         ctx.save(); ctx.translate(cw / 2, ch / 2); ctx.rotate(o.rot * Math.PI / 180);
         const dw = o.rot % 180 ? ch : cw, dh = o.rot % 180 ? cw : ch;
-        ctx.drawImage(src, rx * esc, ry * esc, rw * esc, rh * esc, -dw / 2, -dh / 2, dw, dh);
+        ctx.drawImage(src, (rx - ox) * esc, (ry - oy) * esc, rw * esc, rh * esc, -dw / 2, -dh / 2, dw, dh);
         ctx.restore();
         div._geo = geo; div._s = s; return;
     }
@@ -324,7 +577,13 @@ function pintarArte(o, div) {
     t.imageSmoothingQuality = 'high';
     t.translate(tw / 2, th / 2); t.rotate(o.rot * Math.PI / 180);
     const dw = o.rot % 180 ? th : tw, dh = o.rot % 180 ? tw : th;
-    t.drawImage(src, tr.x * esc, tr.y * esc, tr.w * esc, tr.h * esc, -dw / 2, -dh / 2, dw, dh);
+    t.drawImage(src, (tr.x - ox) * esc, (tr.y - oy) * esc, tr.w * esc, tr.h * esc, -dw / 2, -dh / 2, dw, dh);
+    if (a.mascara && a.kind !== 'raster') {                                      // pieza separada: solo su propio dibujo
+        const mk = a.mascara, kx = dw / tr.w, ky = dh / tr.h;
+        t.globalCompositeOperation = 'destination-in';
+        t.drawImage(mk.canvas, -dw / 2 + (mk.x - tr.x) * kx, -dh / 2 + (mk.y - tr.y) * ky, mk.w * kx, mk.h * ky);
+        t.globalCompositeOperation = 'source-over';
+    }
     ctx.drawImage(tc, L, T);
     // sangrado: estirar el borde o reflejarlo (espejo), por lado
     const pieza = (sx, sy, sw, sh, dx, dy, ddw, ddh, fx, fy) => {
@@ -399,10 +658,18 @@ function marcas(o, s) {
 }
 function dibujarUI() {
     const s = E.view.s;
-    let h = '';
-    E.objs.forEach(o => {                                              // línea de corte del arte cuando tiene sangrado
+    let h = '<defs><pattern id="edRayas" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(255,237,0,.30)"/><rect width="2.5" height="7" fill="rgba(204,35,38,.55)"/></pattern>'
+        + '<pattern id="edRayasMal" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(204,35,38,.25)"/><rect width="3" height="7" fill="rgba(204,35,38,.9)"/></pattern></defs>';
+    const artes = E.objs.filter(o => !esLinea(o));
+    const pisa = (A, B) => Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) > 1e-4 && Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) > 1e-4;
+    E.objs.forEach(o => {                                              // zona de sangrado (rayada) y línea de corte del arte
         if (esLinea(o) || !(o.sang.t || o.sang.r || o.sang.b || o.sang.l)) return;
-        h += `<rect class="ed-trim" x="${o.x * s}" y="${o.y * s}" width="${o.w * s}" height="${o.h * s}"/>`;
+        const t = caja(o, false), f = caja(o, true);
+        if (E.verSang) {
+            const choca = artes.some(p => p !== o && pisa(f, caja(p, false)));    // el sangrado se mete en otro diseño
+            h += `<path class="ed-sangzona${choca ? ' choca' : ''}" fill-rule="evenodd" d="M${f.x * s} ${f.y * s}h${f.w * s}v${f.h * s}h${-f.w * s}Z M${t.x * s} ${t.y * s}v${t.h * s}h${t.w * s}v${-t.h * s}Z"><title>${choca ? 'El sangrado se mete en otro diseño' : 'Zona de sangrado'}</title></path>`;
+        }
+        h += `<rect class="ed-trim" x="${t.x * s}" y="${t.y * s}" width="${t.w * s}" height="${t.h * s}"/>`;
     });
     const sel = seleccionados();
     sel.forEach(o => {
@@ -514,6 +781,7 @@ function props() {
                 <dt>Ctrl D</dt><dd>Duplicar (repite el último desplazamiento)</dd>
                 <dt>Flechas</dt><dd>Mover 0,1 cm (con Mayús, 1 cm)</dd>
                 <dt>R</dt><dd>Girar 90°</dd>
+                <dt>Ctrl Mayús G</dt><dd>Separar los elementos de una plancha</dd>
                 <dt>Ctrl Z · Ctrl Mayús Z</dt><dd>Deshacer · rehacer</dd>
                 <dt>Ctrl 0 · Ctrl 1</dt><dd>Ver la hoja entera · tamaño real</dd>
                 <dt>Ctrl + rueda</dt><dd>Zoom donde está el cursor</dd>
@@ -538,9 +806,12 @@ function props() {
                 <div class="ed-fila">${campo('X (cm)', 'x', o.x)}${campo('Y (cm)', 'y', o.y)}</div>
                 <div class="ed-fila">${campo('Ancho (cm)', 'w', o.w, 'min="0.1"')}${campo('Alto (cm)', 'h', o.h, 'min="0.1"')}</div>
                 <label class="ed-check"><input type="checkbox" data-p="proporcion"${E.proporcion ? ' checked' : ''}> Mantener proporción</label>
-                <div class="ed-botones"><button type="button" class="ed-boton" data-acc="rotar">Girar 90°</button><button type="button" class="ed-boton" data-acc="real">Tamaño real</button></div>`;
+                <div class="ed-botones"><button type="button" class="ed-boton" data-acc="rotar">Girar 90°</button><button type="button" class="ed-boton" data-acc="real">Tamaño real</button></div>
+                <button type="button" class="ed-boton ed-boton-separar" data-acc="separar" title="Ctrl+Mayús+G">Separar elementos</button>
+                <p class="ed-ayuda">Si el archivo es una plancha con varios diseños (o uno solo con hoja vacía alrededor), cada dibujo queda suelto y a su tamaño.</p>`;
         } else {
             h += `<h3>${sel.length} objetos seleccionados</h3>`;
+            if (artes.length) h += `<button type="button" class="ed-boton ed-boton-separar" data-acc="separar" title="Ctrl+Mayús+G">Separar elementos</button>`;
         }
         if (artes.length) {
             const igual = k => artes.every(o => o.sang[k] === artes[0].sang[k]) ? artes[0].sang[k] : null;
@@ -735,7 +1006,7 @@ function accion(acc) {
     if (acc.startsWith('sang-')) return ponerSangrado('*', { 'sang-0': 0, 'sang-3': 0.3, 'sang-5': 0.5 }[acc]);
     if (acc.startsWith('clase-')) { const o = seleccionados()[0]; if (o && esLinea(o)) { guardar(); o.clase = acc.slice(6); todo(); } return; }
     ({
-        duplicar, borrar, rotar, real: tamanoReal, bloquear,
+        duplicar, borrar, rotar, real: tamanoReal, bloquear, separar,
         adelante: () => orden(1), atras: () => orden(-1),
         extender: () => {
             const o = seleccionados()[0]; if (!o || !esLinea(o)) return;
@@ -788,6 +1059,7 @@ function cambioProp(input) {
 // ---------------------------------------------------------------- puntero: mover, escalar, líneas, selección por área, mano
 function alApretar(e) {
     if (e.pointerType === 'mouse' && e.button === 2) return;
+    if (e.target.closest('.ed-toast')) return;                  // el botón del aviso no es la hoja
     D.vista.focus({ preventScroll: true });
     const p = aCm(e);
     const panear = e.button === 1 || E.tool === 'mano' || E.espacio;
@@ -923,6 +1195,7 @@ function teclado(e) {
     if (mod && k === 'v') { E.esperaPegar = { enLugar: e.shiftKey }; setTimeout(() => { if (E.esperaPegar) { const en = E.esperaPegar.enLugar; E.esperaPegar = null; pegar(en); } }, 60); return; }
     if (mod && k === 'f') { e.preventDefault(); pegar(true); return; }
     if (mod && k === 'd') { e.preventDefault(); duplicar(); return; }
+    if (mod && e.shiftKey && k === 'g') { e.preventDefault(); separar(); return; }
     if (mod && k === 'a') { e.preventDefault(); E.sel = new Set(E.objs.filter(o => !o.bloq).map(o => o.id)); todo(); return; }
     if (mod && (k === '0')) { e.preventDefault(); ajustar(); dibujar(); return; }
     if (mod && (k === '1')) { e.preventDefault(); zoomEn(PX_CM); return; }
@@ -1000,6 +1273,7 @@ function montar() {
     $('edSnapObj').addEventListener('change', e => E.snapObj = e.target.checked);
     $('edSnapGrid').addEventListener('change', e => E.snapGrid = e.target.checked);
     $('edGrid').addEventListener('change', e => { E.grilla = e.target.checked; dibujar(); });
+    $('edVerSang').addEventListener('change', e => { E.verSang = e.target.checked; dibujar(); });
     new ResizeObserver(() => { if (E.ajustado) ajustar(); dibujar(); }).observe(v);
     montado = true;
     herramienta('sel');
@@ -1011,5 +1285,5 @@ window.inicializarEditor = function () {
     if (E.ajustado) ajustar();
     todo();
 };
-window.PepperEditor = { E, importar, ajustar, deshacer, rehacer, copiar, pegar, duplicar, rotar, accion, todo };   // para pruebas
+window.PepperEditor = { E, importar, ajustar, deshacer, rehacer, copiar, pegar, duplicar, rotar, accion, todo, separar };   // para pruebas
 })();
