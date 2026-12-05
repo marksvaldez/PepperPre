@@ -1365,6 +1365,34 @@ function manejarTroquelAuto() {
     }
 }
 
+// Layout search used by Planchas. Each design takes (size + margin) per axis, the same rule as always.
+// Tries all upright, all rotated, and a band of one orientation followed by the other (rows or columns).
+function mejorAcomodo(W, H, w, h, m) {
+    const grilla = (aw, ah, cw, ch, ox, oy, girado) => {
+        const cols = Math.floor(aw / (cw + m)), rows = Math.floor(ah / (ch + m)), cajas = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+            cajas.push({ x: ox + c * (cw + m) + m / 2, y: oy + r * (ch + m) + m / 2, w: cw, h: ch, girado });
+        return cajas;
+    };
+    if (!(w > 0 && h > 0 && W > 0 && H > 0)) return { total: 0, cajas: [] };
+    const derecho = grilla(W, H, w, h, 0, 0, false), girado = grilla(W, H, h, w, 0, 0, true);
+    let mejor = derecho.length >= girado.length ? { cajas: derecho, girado: false, mixto: false } : { cajas: girado, girado: true, mixto: false };
+    const or = [[w, h, false], [h, w, true]];
+    for (const [w1, h1, g1] of or) for (const [w2, h2, g2] of or) {
+        if (g1 === g2) continue;
+        for (let k = 1; k * (h1 + m) <= H; k++) {           // k rows of the first orientation, the rest below
+            const alto1 = k * (h1 + m);
+            const cajas = grilla(W, alto1, w1, h1, 0, 0, g1).concat(grilla(W, H - alto1, w2, h2, 0, alto1, g2));
+            if (cajas.length > mejor.cajas.length) mejor = { cajas, girado: false, mixto: true };
+        }
+        for (let k = 1; k * (w1 + m) <= W; k++) {           // k columns of the first orientation, the rest to the right
+            const ancho1 = k * (w1 + m);
+            const cajas = grilla(ancho1, H, w1, h1, 0, 0, g1).concat(grilla(W - ancho1, H, w2, h2, ancho1, 0, g2));
+            if (cajas.length > mejor.cajas.length) mejor = { cajas, girado: false, mixto: true };
+        }
+    }
+    return { total: mejor.cajas.length, ...mejor };
+}
 function calcularPlanchas() {
     const pAncho = parseFloat(document.getElementById('calcPlanchaAncho').value) || 33;
     const pAlto = parseFloat(document.getElementById('calcPlanchaAlto').value) || 48;
@@ -1412,17 +1440,13 @@ function calcularPlanchas() {
 
     const margen = parseFloat(document.getElementById('calcMargen').value) || 0;
     
-    const effAncho = dAncho + margen;
-    const effAlto = dAlto + margen;
-    const cols1 = Math.floor(pAncho / effAncho);
-    const rows1 = Math.floor(pAlto / effAlto);
-    const total1 = cols1 * rows1;
-    const cols2 = Math.floor(pAncho / effAlto);
-    const rows2 = Math.floor(pAlto / effAncho);
-    const total2 = cols2 * rows2;
-    const mejorTotal = Math.max(total1, total2);
-    
+    // Best layout on the sheet: all upright, all rotated, or one block of each (still cut with one straight line)
+    const acomodo = mejorAcomodo(pAncho, pAlto, dAncho, dAlto, margen);
+    const mejorTotal = acomodo.total;
+
     const base = document.getElementById('calcPlanchaBase');
+    const escala = Math.min(360 / pAncho, 480 / pAlto);
+    base.style.width = (pAncho * escala) + 'px'; base.style.height = (pAlto * escala) + 'px';
     if (mejorTotal === 0) {
         document.getElementById('calcDisenosPorPlancha').textContent = '0';
         document.getElementById('calcPlanchasTotales').textContent = '0';
@@ -1430,30 +1454,18 @@ function calcularPlanchas() {
         document.getElementById('calcTotalUnidades').textContent = '0';
         document.getElementById('calcDesperdicio').textContent = '100%';
         base.innerHTML = '<div style="padding: 40px; text-align: center; color: #cc2326;">El diseño no entra en la plancha</div>';
-        base.style.width = '330px'; base.style.height = '480px';
         return;
-    } else { 
+    } else {
         base.innerHTML = '';
-        base.style.width = '330px'; base.style.height = '480px';
-        const escala = 10;
-        const esRotado = total2 > total1;
-        const itemW = (esRotado ? dAlto : dAncho) * escala;
-        const itemH = (esRotado ? dAncho : dAlto) * escala;
-        const renderCols = esRotado ? cols2 : cols1;
-        const renderRows = esRotado ? rows2 : rows1;
-        let contador = 0;
-        for (let r = 0; r < renderRows; r++) {
-            for (let c = 0; c < renderCols; c++) {
-                if (contador >= mejorTotal) break;
-                const div = document.createElement('div');
-                div.style.cssText = `position:absolute;width:${itemW}px;height:${itemH}px;left:${c*itemW}px;top:${r*itemH}px;border:1px dashed #cc2326;background:rgba(204,35,38,0.06);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#161414;font-weight:600;`;
-                div.textContent = `${dAncho.toFixed(1)}×${dAlto.toFixed(1)}`;
-                base.appendChild(div);
-                contador++;
-            }
-        }
+        acomodo.cajas.forEach(c => {
+            const div = document.createElement('div');
+            const wPx = c.w * escala, hPx = c.h * escala;
+            div.style.cssText = `position:absolute;width:${wPx}px;height:${hPx}px;left:${c.x * escala}px;top:${c.y * escala}px;border:1px dashed #cc2326;background:${c.girado ? 'rgba(255,237,0,0.35)' : 'rgba(204,35,38,0.08)'};display:flex;align-items:center;justify-content:center;font-size:${Math.min(11, hPx * 0.6, wPx / 5)}px;color:#161414;font-weight:600;overflow:hidden;white-space:nowrap;`;
+            if (wPx > 26 && hPx > 9) div.textContent = `${c.w.toFixed(1)}×${c.h.toFixed(1)}`;
+            base.appendChild(div);
+        });
     }
-    document.getElementById('calcPlanchaDimensiones').textContent = `Plancha: ${pAncho} × ${pAlto} cm | Diseño: ${dAncho.toFixed(1)} × ${dAlto.toFixed(1)} cm`;
+    document.getElementById('calcPlanchaDimensiones').textContent = `Plancha: ${pAncho} × ${pAlto} cm | Diseño: ${dAncho.toFixed(1)} × ${dAlto.toFixed(1)} cm` + (acomodo.mixto ? ' | combina derechos y girados' : acomodo.girado ? ' | girados' : '');
     
     const planchasTotales = Math.ceil(cantidad / mejorTotal);
     const sobrantes = (planchasTotales * mejorTotal) - cantidad;
