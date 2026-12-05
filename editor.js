@@ -501,7 +501,7 @@ async function separar() {
 async function sugerirSeparar(objs) {  // al subir una plancha armada, ofrecer separarla
     for (const o of objs) {
         const a = E.assets.get(o.asset);
-        if (!a || a.kind === 'raster' || a.realW * a.realH < 150) continue;
+        if (!a || a.kind === 'raster' || a.realW * a.realH < 600) continue;   // solo planchas (A3 o más grandes)
         try {
             const piezas = await buscarPiezas(a, false);
             if (!piezas.length) continue;
@@ -1273,7 +1273,7 @@ function montar() {
     $('edSnapObj').addEventListener('change', e => E.snapObj = e.target.checked);
     $('edSnapGrid').addEventListener('change', e => E.snapGrid = e.target.checked);
     $('edGrid').addEventListener('change', e => { E.grilla = e.target.checked; dibujar(); });
-    $('edVerSang').addEventListener('change', e => { E.verSang = e.target.checked; dibujar(); });
+    $('edVerSang')?.addEventListener('change', e => { E.verSang = e.target.checked; dibujar(); });
     new ResizeObserver(() => { if (E.ajustado) ajustar(); dibujar(); }).observe(v);
     montado = true;
     herramienta('sel');
