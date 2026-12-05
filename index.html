@@ -3,225 +3,347 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pepper Pre - Sistema de Cotización v4.2</title>
+<title>Pepper Pre · Cotizador de Pepper Print</title>
+<meta name="theme-color" content="#cc2326">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23cc2326%27/%3E%3Ctext x=%2730%27 y=%2747%27 font-family=%27Arial Black,Arial%27 font-weight=%27900%27 font-size=%2740%27 fill=%27%23fff%27 text-anchor=%27middle%27%3EP%3C/text%3E%3Ccircle cx=%2750%27 cy=%2744%27 r=%276%27 fill=%27%23ffed00%27 stroke=%27%23161414%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=DM+Sans:opsz,wght@9..40,400..800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding: 10px; color: #333; overflow: auto; }
-.app { max-width: 1600px; margin: 0 auto; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); overflow: hidden; }
-.header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; }
-.header h1 { font-size: 1.8em; }
-.header .subtitle { font-size: 0.85em; opacity: 0.9; margin-top: 4px; }
-.header .plancha-info { background: rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 6px; text-align: right; }
-.header .plancha-info .label { font-size: 0.75em; opacity: 0.85; }
-.header .plancha-info .valor { font-size: 1.2em; font-weight: 600; }
-.tabs { display: flex; background: #f3f4f6; border-bottom: 2px solid #e5e7eb; flex-wrap: wrap; }
-.tab { padding: 12px 16px; cursor: pointer; font-weight: 600; color: #6b7280; border: none; background: none; font-size: 0.85em; transition: all 0.2s; border-bottom: 3px solid transparent; margin-bottom: -2px; }
-.tab:hover { color: #1e3a8a; background: #e5e7eb; }
-.tab.activo { color: #1e3a8a; border-bottom-color: #1e3a8a; background: white; }
+:root {
+  --red: #cc2326; --red-dark: #a91b1e; --yellow: #ffed00; --yellow-soft: #fffbd1; --ink: #161414; --paper: #fffdf6; --muted: #5d5755;
+  --line: #e6ddd0; --line-2: #d8cfc2; --cream: #f6f1e7; --gold: #b88a00;
+  --cond: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif; --sans: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --r: 18px; --tabs-h: 74px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-padding-top: var(--tabs-h); }
+body { font: 400 15px/1.5 var(--sans); color: var(--ink); min-height: 100vh;
+  background: var(--paper) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><g stroke='%23cc2326' stroke-opacity='.06'><path d='M40.5 0V200M80.5 0V200M120.5 0V200M160.5 0V200M0 40.5H200M0 80.5H200M0 120.5H200M0 160.5H200'/></g><g stroke='%23cc2326' stroke-opacity='.12'><path d='M8.5 0v3M16.5 0v3M24.5 0v3M32.5 0v3M48.5 0v3M56.5 0v3M64.5 0v3M72.5 0v3M88.5 0v3M96.5 0v3M104.5 0v3M112.5 0v3M128.5 0v3M136.5 0v3M144.5 0v3M152.5 0v3M168.5 0v3M176.5 0v3M184.5 0v3M192.5 0v3M0 8.5h3M0 16.5h3M0 24.5h3M0 32.5h3M0 48.5h3M0 56.5h3M0 64.5h3M0 72.5h3M0 88.5h3M0 96.5h3M0 104.5h3M0 112.5h3M0 128.5h3M0 136.5h3M0 144.5h3M0 152.5h3M0 168.5h3M0 176.5h3M0 184.5h3M0 192.5h3'/></g><g stroke='%23d9b300' stroke-opacity='.45' stroke-dasharray='6 5'><path d='M.5 0V200M0 .5H200'/></g></svg>") 0 0 / 200px 200px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+small { display: block; margin-top: 6px; font-size: 13px !important; color: var(--muted) !important; }
+.cond { font-family: var(--cond); font-stretch: 62%; font-weight: 900; text-transform: uppercase; line-height: .9; letter-spacing: -.01em; }
+
+/* ---------- app shell */
+.app { max-width: 1480px; margin: 0 auto; padding: 0 clamp(14px, 2.4vw, 32px) 48px; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 26px 0 18px; flex-wrap: wrap; }
+.wordmark { font: 900 clamp(46px, 6vw, 80px)/.85 var(--cond); font-stretch: 62%; text-transform: uppercase; color: var(--red); letter-spacing: -.01em; }
+.wordmark .dot { color: var(--yellow); -webkit-text-stroke: .03em var(--ink); }
+.header .subtitle { margin-top: 10px; font-size: 16px; color: var(--muted); max-width: 56ch; }
+.header .subtitle b { color: var(--ink); }
+.plancha-info { display: flex; align-items: center; gap: 12px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 999px; padding: 8px 20px 8px 10px; box-shadow: 4px 4px 0 var(--ink); }
+.plancha-info::before { content: ""; width: 26px; height: 36px; border: 2px solid var(--ink); border-radius: 3px; background: #fff linear-gradient(var(--red), var(--red)) 50% 50% / 60% 2px no-repeat; }
+.plancha-info .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.plancha-info .valor { font-size: 20px; font-weight: 800; line-height: 1.1; }
+
+/* ---------- tabs */
+.tabs { position: sticky; top: 0; z-index: 30; display: flex; gap: 8px; padding: 12px 0; margin-bottom: 6px; overflow-x: auto; scrollbar-width: thin;
+  background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 2px solid var(--ink); }
+.tab { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 18px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap; transition: transform .15s, box-shadow .15s, background .15s; }
+.tab sup { font-size: 11px; color: var(--red); font-weight: 600; margin-right: 2px; }
+.tab:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); background: var(--yellow-soft); }
+.tab.activo { background: var(--red); color: #fff; box-shadow: 3px 3px 0 var(--ink); }
+.tab.activo sup { color: var(--yellow); }
 .tab-content { display: none; }
-.tab-content.activo { display: block; }
-.grid-principal { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-.panel { padding: 25px; }
-.panel-config { border-right: 2px solid #e5e7eb; background: #fafbfc; }
-.panel-resultados { background: white; }
-.seccion { margin-bottom: 25px; }
-.seccion-titulo { font-size: 1em; font-weight: 600; color: #1e3a8a; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid #e5e7eb; display: flex; align-items: center; gap: 8px; }
-.campo { margin-bottom: 12px; }
-.campo label { display: block; font-size: 0.85em; color: #4b5563; margin-bottom: 5px; font-weight: 500; }
-.campo input, .campo select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95em; font-family: inherit; background: white; }
-.campo input:focus, .campo select:focus { border-color: #3b82f6; outline: none; }
+.tab-content.activo { display: block; animation: aparecer .25s ease-out; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(6px); } }
+
+.tab-intro { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 6px 24px; padding: 22px 0 22px; }
+.tab-intro h2 { font: 900 clamp(40px, 5vw, 68px)/.85 var(--cond); font-stretch: 62%; text-transform: uppercase; color: var(--ink); }
+.tab-intro h2 em { font-style: normal; color: var(--red); }
+.tab-intro p { font-size: 16px; color: var(--muted); max-width: 70ch; padding-bottom: 4px; }
+.tab-intro p b { color: var(--ink); }
+@media (max-width: 860px) { .tab-intro { grid-template-columns: 1fr; } }
+
+/* ---------- two-column calculators */
+.grid-principal { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(18px, 2.4vw, 32px); align-items: stretch; }
+.panel { padding: 0; }
+.panel-config { counter-reset: paso; background: #fff; border: 2px solid var(--ink); border-radius: calc(var(--r) + 6px); padding: clamp(18px, 2.4vw, 30px); align-self: start; }
+.panel-resultados { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.seccion { margin-bottom: 26px; }
+.seccion:last-child { margin-bottom: 0; }
+.seccion-titulo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 14px; }
+.panel-config .seccion > .seccion-titulo::before { counter-increment: paso; content: counter(paso); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; font-size: 15px; font-weight: 800; border: 2px solid var(--ink); }
+.panel-config .seccion + .seccion { padding-top: 24px; border-top: 2px dashed var(--line); }
+.panel-resultados .seccion { margin: 0; }
+.panel-resultados .seccion-titulo { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--red); margin-bottom: 10px; }
+
+/* fields */
+.campo { margin-bottom: 14px; }
+.campo:last-child { margin-bottom: 0; }
+.campo label, .prop-field label { display: block; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.campo input, .campo select, .precios-buscador input, .prop-field input { width: 100%; min-height: 46px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 16px; transition: box-shadow .15s, border-color .15s; }
+.campo select { appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
+  background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23cc2326' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>") right 14px center / 14px 9px no-repeat; }
+.campo input:hover, .campo select:hover { box-shadow: 3px 3px 0 var(--yellow); }
+.campo input:focus, .campo select:focus, .precios-buscador input:focus, .prop-field input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px var(--yellow); }
+.campo input:disabled, .campo select:disabled { background: var(--cream); color: var(--muted); border-color: var(--line-2); box-shadow: none; }
+input[type="number"] { font-variant-numeric: tabular-nums; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-.sub-seccion { background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; margin-bottom: 12px; }
-.sub-seccion-titulo { font-size: 0.9em; font-weight: 600; color: #3b82f6; margin-bottom: 10px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grid-2 > .campo, .grid-3 > .campo { margin-bottom: 0; }
+.grid-2 + .grid-2, .grid-2 + .campo, .campo + .grid-2 { margin-top: 14px; }
+.sub-seccion { background: var(--paper); border: 2px dashed var(--line-2); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+.sub-seccion-titulo { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--red) !important; margin-bottom: 10px; }
+.ayuda { font-size: 13px; color: var(--muted); margin: -4px 0 12px; }
+
+/* checkboxes & radios */
 .checkbox-group { display: flex; flex-direction: column; gap: 8px; }
-.checkbox-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 6px; background: white; cursor: pointer; }
-.checkbox-item:hover { border-color: #3b82f6; }
-.checkbox-item input[type="checkbox"], .checkbox-item input[type="radio"] { width: 18px; height: 18px; cursor: pointer; }
-.checkbox-item label { flex: 1; cursor: pointer; font-size: 0.9em; }
-.checkbox-item .precio-check { font-size: 0.85em; color: #059669; font-weight: 600; }
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-.stat-box { background: #f9fafb; padding: 12px; border-radius: 6px; border-left: 4px solid #3b82f6; }
-.stat-box .stat-label { font-size: 0.75em; color: #6b7280; text-transform: uppercase; font-weight: 600; }
-.stat-box .stat-value { font-size: 1.2em; font-weight: 700; color: #1e3a8a; margin-top: 4px; }
-.stat-box.destacado { border-left-color: #059669; background: #ecfdf5; }
-.stat-box.destacado .stat-value { color: #059669; }
-.desglose { background: #f9fafb; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
-.desglose-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 0.9em; }
+.checkbox-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.checkbox-item:hover { border-color: var(--ink); }
+.checkbox-item:has(input:checked) { border-color: var(--ink); background: var(--yellow-soft); }
+.checkbox-item input[type="checkbox"], .checkbox-item input[type="radio"], .foil-toggle-row input, .cuerpo-titulo input { width: 20px; height: 20px; accent-color: var(--red); cursor: pointer; flex: none; }
+.checkbox-item label { flex: 1; cursor: pointer; font-size: 15px !important; font-weight: 500; }
+.checkbox-item label strong { font-weight: 600; }
+.checkbox-item .precio-check { font-size: 13px; font-weight: 700; color: var(--red); white-space: nowrap; }
+.checkbox-group > .campo { margin: 6px 0; }
+
+/* ---------- results */
+.precio-final-box, .gran-total-box { position: relative; background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: calc(var(--r) + 8px); padding: 20px 24px 22px; box-shadow: 8px 8px 0 var(--ink); }
+.precio-final-box .label, .gran-total-box .label { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.precio-final-box .precio, .gran-total-box .precio { font: 900 clamp(48px, 5.2vw, 76px)/.95 var(--cond); font-stretch: 70%; color: var(--red); margin: 6px 0 8px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.precio-final-box > div:last-child, .gran-total-box > div:last-child { font-size: 15px !important; opacity: 1 !important; margin-top: 0 !important; padding-top: 10px; border-top: 2px dashed rgb(22 20 20 / .35); }
+.precio-final-box strong, .gran-total-box strong { font-weight: 800; }
+@media (min-width: 1025px) { .panel-resultados > .precio-final-box { position: sticky; top: calc(var(--tabs-h) + 12px); z-index: 5; } }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 0 !important; }
+.stat-box { background: #fff; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--ink); }
+.stat-box .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; line-height: 1.25; }
+.stat-box .stat-value { font-size: 26px; font-weight: 800; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.stat-box.destacado { background: var(--red); border-color: var(--ink); }
+.stat-box.destacado .stat-label { color: rgb(255 255 255 / .85); }
+.stat-box.destacado .stat-value { color: #fff; }
+
+.desglose { background: #fff; border: 2px solid var(--ink); border-radius: var(--r); padding: 6px 18px; }
+.desglose:empty { display: none; }
+.desglose-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1.5px dashed var(--line-2); font-size: 15px; }
 .desglose-row:last-child { border-bottom: none; }
-.desglose-row .label { color: #4b5563; }
-.desglose-row .valor { font-weight: 600; color: #1f2937; }
-.desglose-row.total { font-size: 1.1em; font-weight: 700; color: #1e3a8a; border-top: 2px solid #d1d5db; padding-top: 12px; margin-top: 8px; }
-.precio-final-box { background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: white; padding: 20px; border-radius: 8px; text-align: center; }
-.precio-final-box .label { font-size: 0.9em; opacity: 0.9; }
-.precio-final-box .precio { font-size: 2.2em; font-weight: 700; margin: 8px 0; }
-.btn-accion { width: 100%; padding: 14px; background: #1e3a8a; color: white; border: none; border-radius: 6px; font-size: 1em; font-weight: 600; cursor: pointer; margin-top: 15px; transition: all 0.2s; }
-.btn-accion:hover { background: #1e40af; }
-.btn-secundario { width: 100%; padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-size: 0.9em; font-weight: 600; cursor: pointer; margin-top: 8px; transition: all 0.2s; }
-.btn-secundario:hover { background: #2563eb; }
-.alerta { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 6px; font-size: 0.85em; color: #92400e; margin-bottom: 15px; display: none; }
+.desglose-row .label { color: var(--muted); }
+.desglose-row .valor { font-weight: 700; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.desglose-row .valor small { display: inline; margin: 0 0 0 4px; font-weight: 500; }
+.desglose-row.sub-total .label { color: var(--gold); }
+.desglose-row.total { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin-top: 4px; padding: 12px 0; font-size: 17px; }
+.desglose-row.total .label, .desglose-row.total .valor { color: var(--ink); font-weight: 800; }
+
+.imposicion-preview { background: var(--cream); border: 2px dashed var(--line-2); border-radius: var(--r); padding: 40px 16px 18px; display: flex; flex-direction: column; align-items: center; min-height: 300px; position: relative; overflow-x: auto; }
+.plancha-viz { background: #fff; border: 2px solid var(--ink); position: relative; box-shadow: 6px 6px 0 rgb(22 20 20 / .12); overflow: visible; flex: none; }
+.pagina-viz { position: absolute; border: 1px dashed var(--red); background: rgb(204 35 38 / .06); display: flex; align-items: center; justify-content: center; font-size: .7em; color: var(--ink); font-weight: 600; }
+.plancha-label { position: absolute; top: -26px; left: 0; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.medida-open-badge { position: static; margin-top: 16px; display: inline-block; width: auto; padding: 6px 14px; border-radius: 999px; background: #fff; border: 2px solid var(--ink); font-size: 13px; font-weight: 700; color: var(--ink); text-align: center; }
+.leyenda-imposicion { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; padding: 10px 14px; background: #fff; border: 2px solid var(--line); border-radius: 12px; font-size: 13px; justify-content: center; }
+.leyenda-item { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.leyenda-item strong { color: var(--ink); }
+.leyenda-linea { width: 26px; height: 3px; }
+.leyenda-linea.doblez { background: repeating-linear-gradient(to right, var(--gold) 0 4px, transparent 4px 8px); }
+.leyenda-linea.corte { background: repeating-linear-gradient(to right, #5d5755 0 4px, transparent 4px 8px); }
+.leyenda-linea.pagina { background: repeating-linear-gradient(to right, var(--red) 0 4px, transparent 4px 8px); }
+
+/* ---------- buttons */
+.btn-accion, .btn-agregar, .btn-secundario { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 20px; border: 2px solid var(--ink); border-radius: 999px; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); transition: transform .15s, box-shadow .15s, background .15s; margin-top: 12px; }
+.btn-accion { background: var(--ink) !important; color: #fff; }
+.btn-agregar { background: var(--red) !important; color: #fff; }
+.btn-secundario { background: var(--yellow); color: var(--ink); }
+.btn-accion:hover, .btn-agregar:hover, .btn-secundario:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+.btn-accion:active, .btn-agregar:active, .btn-secundario:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.btn-agregar:hover { background: var(--red-dark) !important; }
+.btn-eliminar-item, .cuerpo-btn-small { min-width: 36px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; transition: background .15s; }
+.btn-eliminar-item:hover, .cuerpo-btn-small.eliminar:hover { background: var(--red); color: #fff; }
+
+.alerta { background: var(--yellow-soft); border: 2px solid var(--ink); border-left-width: 8px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 14px; display: none; }
 .alerta.visible { display: block; }
-.alerta.error { background: #fee2e2; border-left-color: #ef4444; color: #991b1b; }
-.imposicion-preview { background: #f3f4f6; border: 2px dashed #9ca3af; border-radius: 8px; padding: 30px 20px 40px; margin-bottom: 20px; display: flex; flex-direction: column; align-items: center; min-height: 320px; position: relative; }
-.plancha-viz { background: white; border: 2px solid #1e3a8a; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: visible; }
-.pagina-viz { position: absolute; border: 1px dashed #3b82f6; background: rgba(59,130,246,0.08); display: flex; align-items: center; justify-content: center; font-size: 0.7em; color: #1e3a8a; font-weight: 600; }
-.linea-doblez-v { position: absolute; top: 0; bottom: 0; width: 3px; background: repeating-linear-gradient(to bottom, #ef4444 0px, #ef4444 6px, transparent 6px, transparent 12px); z-index: 10; pointer-events: none; }
-.linea-corte-h { position: absolute; left: 0; right: 0; height: 3px; background: repeating-linear-gradient(to right, #6b7280 0px, #6b7280 6px, transparent 6px, transparent 12px); z-index: 10; pointer-events: none; }
-.plancha-label { position: absolute; top: -25px; left: 0; font-size: 0.8em; color: #6b7280; }
-.medida-open-badge { position: absolute; bottom: -30px; left: 0; width: 100%; text-align: center; font-size: 0.85em; color: #059669; font-weight: 600; }
-.leyenda-imposicion { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 15px; padding: 10px 15px; background: white; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 0.8em; justify-content: center; }
-.leyenda-item { display: flex; align-items: center; gap: 6px; color: #374151; }
-.leyenda-linea { width: 25px; height: 3px; }
-.leyenda-linea.doblez { background: repeating-linear-gradient(to right, #ef4444 0px, #ef4444 4px, transparent 4px, transparent 8px); }
-.leyenda-linea.corte { background: repeating-linear-gradient(to right, #6b7280 0px, #6b7280 4px, transparent 4px, transparent 8px); }
-.leyenda-linea.pagina { background: repeating-linear-gradient(to right, #3b82f6 0px, #3b82f6 4px, transparent 4px, transparent 8px); }
-.editor-layout { display: grid; grid-template-columns: 220px 1fr 280px; height: calc(100vh - 180px); min-height: 600px; }
-.panel-capas { background: #f9fafb; border-right: 1px solid #e5e7eb; padding: 15px; overflow-y: auto; }
-.panel-capas h3 { font-size: 0.9em; color: #1e3a8a; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #e5e7eb; }
-.capa-item { display: flex; align-items: center; gap: 8px; padding: 8px; background: white; border: 1px solid #e5e7eb; border-radius: 4px; margin-bottom: 6px; cursor: pointer; font-size: 0.85em; }
-.capa-item:hover { border-color: #3b82f6; }
-.capa-item.seleccionado { border-color: #1e3a8a; background: #eff6ff; }
-.capa-item .capa-thumb { width: 30px; height: 30px; background: #f3f4f6; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 1.2em; }
+.alerta.error { background: #fde8e8; border-color: var(--red); color: var(--red-dark); }
+
+/* ---------- estampas / impresión + foil */
+.cuerpo-base-card { background: var(--yellow-soft); border: 2px solid var(--ink); border-radius: var(--r); padding: 16px; margin-bottom: 4px; }
+.cuerpo-base-card .cuerpo-titulo { font-weight: 800; font-size: 16px; margin-bottom: 12px; }
+.cuerpo-adicional-card { background: #fff; border: 2px solid var(--ink); border-radius: var(--r); padding: 16px; margin-bottom: 12px; }
+.cuerpo-adicional-card.deshabilitado { opacity: .55; background: var(--cream); border-style: dashed; }
+.cuerpo-adicional-card .cuerpo-titulo { font-weight: 800; font-size: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cuerpo-acciones-top { display: flex; gap: 8px; align-items: center; }
+.cuerpo-acciones-top label { color: var(--muted) !important; font-weight: 600; }
+.foil-toggle-row { display: flex; align-items: center; min-height: 48px; padding: 8px 14px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 12px; margin-top: 10px; }
+.foil-toggle-row label { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); cursor: pointer; margin: 0; }
+.foil-dims-box { background: var(--yellow-soft); border: 2px dashed var(--gold); border-radius: 12px; padding: 12px; margin-top: 10px; }
+.foil-dims-box p { color: var(--ink) !important; font-weight: 600; }
+.vacio { text-align: center; padding: 18px; color: var(--muted); font-size: 14px; border: 2px dashed var(--line-2); border-radius: 12px; }
+.seccion-titulo .btn-secundario { width: auto !important; min-height: 38px; padding: 0 16px !important; margin: 0 0 0 auto !important; font-size: 14px; }
+.seccion-titulo > span { flex: 1; }
+
+/* ---------- terminaciones */
+.foil-seccion { background: #fff; border: 2px solid var(--ink) !important; border-radius: calc(var(--r) + 4px); padding: clamp(18px, 2.2vw, 26px); margin-bottom: 18px; }
+.foil-seccion h3 { color: var(--ink) !important; margin-bottom: 14px; font: 900 34px/.9 var(--cond); font-stretch: 62%; text-transform: uppercase; }
+.foil-seccion h3 span { font: 500 15px var(--sans) !important; color: var(--muted) !important; text-transform: none; margin-left: 6px; }
+.foil-seccion .info-precio { background: var(--cream) !important; border: 0 !important; border-left: 6px solid var(--yellow) !important; padding: 10px 14px; border-radius: 10px; font-size: 14px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+.foil-seccion .info-precio strong { color: var(--ink); }
+.foil-seccion > .grid-2, .foil-seccion > .grid-3, .foil-seccion > .campo { margin-top: 12px; }
+.foil-item { background: var(--paper); border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.foil-item-info { flex: 1; }
+.foil-item-info .nombre { font-weight: 700; color: var(--ink); }
+.foil-item-info .detalle { font-size: 13px; color: var(--muted); }
+.foil-item-total { font-weight: 800; color: var(--red); font-size: 17px; white-space: nowrap; }
+.tipo-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-left: 8px; border: 1.5px solid var(--ink); }
+.tipo-badge.foil-chico, .tipo-badge.plotter-a { background: #fff; color: var(--ink); }
+.tipo-badge.foil-grande, .tipo-badge.plotter-b { background: var(--yellow); color: var(--ink); }
+.gran-total-box { text-align: left; margin-top: 26px; }
+#tab-foil > .panel { max-width: 1100px !important; }
+#tab-foil .seccion-titulo { display: none; }
+
+/* ---------- editor */
+.editor-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr) 270px; height: calc(100vh - 150px); min-height: 600px; border: 2px solid var(--ink); border-radius: calc(var(--r) + 6px); overflow: hidden; background: #fff; }
+.panel-capas, .panel-propiedades { background: #fff; padding: 16px; overflow-y: auto; }
+.panel-capas { border-right: 2px solid var(--ink); }
+.panel-propiedades { border-left: 2px solid var(--ink); }
+.panel-capas h3, .panel-propiedades h3 { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--red); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px dashed var(--line); }
+.capa-item { display: flex; align-items: center; gap: 8px; padding: 8px; background: #fff; border: 2px solid var(--line); border-radius: 10px; margin-bottom: 6px; cursor: pointer; font-size: 14px; }
+.capa-item:hover { border-color: var(--ink); }
+.capa-item.seleccionado { border-color: var(--ink); background: var(--yellow-soft); }
+.capa-item .capa-thumb { width: 34px; height: 34px; background: var(--red); color: #fff; border-radius: 8px; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: none; }
 .capa-item .capa-nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .capa-item .capa-acciones { display: flex; gap: 2px; }
-.capa-item .capa-btn { background: none; border: none; cursor: pointer; font-size: 0.9em; padding: 2px 4px; }
-.capa-item .capa-btn:hover { background: #e5e7eb; }
-.area-trabajo { background: #d1d5db; position: relative; overflow: hidden; display: flex; flex-direction: column; }
-.toolbar-editor { background: white; padding: 8px 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e5e7eb; }
-.toolbar-editor .tool-btn { padding: 6px 12px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; font-size: 0.85em; }
-.toolbar-editor .tool-btn:hover { background: #e5e7eb; }
-.toolbar-editor .tool-btn.activo { background: #1e3a8a; color: white; }
-.toolbar-editor .separator { width: 1px; height: 24px; background: #d1d5db; }
-.toolbar-editor .zoom-info { font-size: 0.85em; color: #6b7280; font-weight: 600; min-width: 50px; text-align: center; }
+.capa-item .capa-btn { background: none; border: 0; cursor: pointer; font-size: 16px; font-weight: 700; width: 28px; height: 28px; border-radius: 50%; }
+.capa-item .capa-btn:hover { background: var(--red); color: #fff; }
+.area-trabajo { background: var(--cream); position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.toolbar-editor { background: #fff; padding: 8px 12px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--ink); flex-wrap: wrap; }
+.toolbar-editor .tool-btn { min-height: 36px; padding: 0 12px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.toolbar-editor .tool-btn:hover { background: var(--yellow-soft); }
+.toolbar-editor .tool-btn.activo { background: var(--red); color: #fff; }
+.toolbar-editor .separator { width: 2px; height: 24px; background: var(--line); }
+.toolbar-editor .zoom-info { font-size: 14px; color: var(--ink); font-weight: 700; min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
 .canvas-container { flex: 1; position: relative; overflow: auto; display: flex; padding: 40px; }
 .canvas-container.modo-mano { cursor: grab; }
-.canvas-wrapper { position: relative; background: white; box-shadow: 0 4px 20px rgba(0,0,0,0.2); flex-shrink: 0; }
-.regla-horizontal { position: absolute; top: 0; left: 0; right: 0; height: 20px; background: #f3f4f6; border-bottom: 1px solid #9ca3af; overflow: hidden; }
-.regla-vertical { position: absolute; top: 0; left: 0; bottom: 0; width: 20px; background: #f3f4f6; border-right: 1px solid #9ca3af; overflow: hidden; }
-.regla-marca { position: absolute; font-size: 9px; color: #6b7280; }
+.canvas-wrapper { position: relative; background: #fff; box-shadow: 8px 8px 0 rgb(22 20 20 / .15); flex-shrink: 0; }
+.regla-horizontal { position: absolute; top: 0; left: 0; right: 0; height: 20px; background: var(--paper); border-bottom: 1px solid var(--line-2); overflow: hidden; }
+.regla-vertical { position: absolute; top: 0; left: 0; bottom: 0; width: 20px; background: var(--paper); border-right: 1px solid var(--line-2); overflow: hidden; }
+.regla-marca { position: absolute; font-size: 9px; color: var(--muted); }
 .regla-horizontal .regla-marca { bottom: 2px; transform: translateX(-50%); }
 .regla-vertical .regla-marca { left: 2px; transform: translateY(-50%) rotate(-90deg); transform-origin: left center; }
-.artboard { position: relative; background: white; border: 1px solid #1e3a8a; }
-.artboard-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px); background-size: 1cm 1cm; pointer-events: none; }
+.artboard { position: relative; background: #fff; border: 2px solid var(--ink); }
+.artboard-bg { position: absolute; inset: 0; background-image: linear-gradient(rgb(204 35 38 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(204 35 38 / .06) 1px, transparent 1px); background-size: 1cm 1cm; pointer-events: none; }
 .elemento { position: absolute; cursor: move; }
 .elemento img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.elemento.seleccionado { outline: 3px solid #3b82f6; outline-offset: 2px; }
-.elemento.bloqueado { cursor: not-allowed; opacity: 0.7; }
-.dim-label { position: absolute; background: rgba(30, 58, 138, 0.9); color: white; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 600; pointer-events: none; top: -22px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.panel-propiedades { background: #f9fafb; border-left: 1px solid #e5e7eb; padding: 15px; overflow-y: auto; }
-.panel-propiedades h3 { font-size: 0.9em; color: #1e3a8a; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #e5e7eb; }
+.elemento.seleccionado { outline: 3px solid var(--red); outline-offset: 2px; }
+.elemento.bloqueado { cursor: not-allowed; opacity: .7; }
+.dim-label { position: absolute; background: var(--ink); color: var(--yellow); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; pointer-events: none; top: -22px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .prop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
 .prop-field { display: flex; flex-direction: column; }
-.prop-field label { font-size: 0.75em; color: #6b7280; margin-bottom: 3px; font-weight: 600; }
-.prop-field input { padding: 6px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.9em; }
-.btn-prop { width: 100%; padding: 8px; background: white; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; font-size: 0.85em; margin-bottom: 6px; }
-.btn-prop:hover { background: #f3f4f6; }
-.btn-prop.peligro { color: #ef4444; border-color: #fecaca; }
-.info-elemento { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px; margin-bottom: 15px; font-size: 0.85em; }
-.info-elemento .info-row { display: flex; justify-content: space-between; padding: 3px 0; }
-.info-elemento .info-label { color: #6b7280; }
-.info-elemento .info-value { font-weight: 600; color: #1e3a8a; }
-.empty-state { text-align: center; padding: 40px 20px; color: #9ca3af; }
-.empty-state .icono { font-size: 3em; margin-bottom: 10px; }
-.upload-mini { border: 2px dashed #3b82f6; border-radius: 6px; padding: 15px; text-align: center; background: #eff6ff; cursor: pointer; margin-bottom: 10px; }
-.upload-mini:hover { background: #dbeafe; }
+.prop-field label { font-size: 12px; margin-bottom: 4px; }
+.prop-field input { min-height: 38px; padding: 6px 10px; font-size: 14px; border-radius: 10px; }
+.btn-prop { width: 100%; min-height: 40px; padding: 8px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.btn-prop:hover { background: var(--yellow-soft); }
+.btn-prop.peligro { color: var(--red); }
+.btn-prop.peligro:hover { background: var(--red); color: #fff; }
+.info-elemento { background: var(--yellow-soft); border: 2px solid var(--ink); border-radius: 12px; padding: 10px; margin-bottom: 15px; font-size: 13px; }
+.info-elemento .info-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.info-elemento .info-label { color: var(--muted); }
+.info-elemento .info-value { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty-state { text-align: center; padding: 30px 12px; color: var(--muted); font-size: 14px; }
+.empty-state .icono { width: 44px; height: 44px; margin: 0 auto 10px; border: 2px dashed var(--line-2); border-radius: 10px; }
+.upload-mini { border: 2px dashed var(--red); border-radius: 14px; padding: 16px 10px; text-align: center; background: var(--paper); cursor: pointer; margin-bottom: 12px; transition: background .15s; }
+.upload-mini:hover { background: var(--yellow-soft); }
 .upload-mini input { display: none; }
-.foil-seccion { background: white; border: 2px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
-.foil-seccion h3 { color: #1e3a8a; margin-bottom: 15px; font-size: 1.1em; }
-.foil-seccion .info-precio { background: #f3f4f6; padding: 8px 12px; border-radius: 6px; font-size: 0.85em; color: #4b5563; margin-bottom: 15px; }
-.foil-seccion .info-precio strong { color: #1e3a8a; }
-.foil-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-.foil-item-info { flex: 1; }
-.foil-item-info .nombre { font-weight: 600; color: #1e3a8a; }
-.foil-item-info .detalle { font-size: 0.85em; color: #6b7280; }
-.foil-item-total { font-weight: 700; color: #059669; margin-right: 15px; font-size: 1.1em; }
-.btn-eliminar-item { background: #ef4444; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85em; }
-.btn-agregar { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-size: 1em; font-weight: 600; cursor: pointer; margin-top: 10px; }
-.btn-agregar:hover { background: #2563eb; }
-.gran-total-box { background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: white; padding: 25px; border-radius: 8px; text-align: center; margin-top: 25px; }
-.gran-total-box .label { font-size: 0.9em; opacity: 0.9; }
-.gran-total-box .precio { font-size: 2.5em; font-weight: 700; margin: 8px 0; }
-.tipo-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75em; font-weight: 600; margin-left: 8px; }
-.tipo-badge.foil-chico { background: #dbeafe; color: #1e40af; }
-.tipo-badge.foil-grande { background: #fef3c7; color: #92400e; }
-.tipo-badge.plotter-a { background: #dbeafe; color: #1e40af; }
-.tipo-badge.plotter-b { background: #fef3c7; color: #92400e; }
-.precios-container { padding: 30px; max-width: 1400px; margin: 0 auto; }
-.precios-header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 25px; border-radius: 8px; margin-bottom: 25px; }
-.precios-header h2 { font-size: 1.8em; margin-bottom: 8px; }
-.precios-buscador { background: white; padding: 15px; border-radius: 8px; margin-bottom: 25px; }
-.precios-buscador input { width: 100%; padding: 12px 16px; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 1em; }
-.categoria-precios { background: white; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
-.categoria-header { padding: 15px 20px; font-weight: 700; font-size: 1.1em; color: white; }
-.categoria-header.impresion { background: #3b82f6; }
-.categoria-header.terminacion { background: #059669; }
-.categoria-header.uv { background: #7c3aed; }
+.upload-mini .up-plus { width: 36px; height: 36px; margin: 0 auto 6px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 700; border: 2px solid var(--ink); }
+.upload-mini .up-t { font-size: 14px; font-weight: 700; color: var(--ink); }
+.upload-mini .up-s { font-size: 12px; color: var(--muted); }
+#tab-editor .checkbox-item { min-height: 40px; padding: 6px 10px; }
+#tab-editor .checkbox-item label { font-size: 13px !important; }
+
+/* ---------- lista de precios */
+.precios-container { max-width: 1100px; margin: 0 auto; }
+.precios-header { display: none; }
+.precios-buscador { position: sticky; top: calc(var(--tabs-h) + 8px); z-index: 4; margin-bottom: 20px; }
+.precios-buscador input { min-height: 54px; padding-left: 48px; font-size: 17px; box-shadow: 4px 4px 0 var(--ink);
+  background: #fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><circle cx='8.5' cy='8.5' r='6' fill='none' stroke='%23cc2326' stroke-width='2.5'/><path d='M13 13l5 5' stroke='%23cc2326' stroke-width='2.5' stroke-linecap='round'/></svg>") 16px 50% / 20px no-repeat; }
+.categoria-precios { background: #fff; border: 2px solid var(--ink); border-radius: var(--r); margin-bottom: 18px; overflow: hidden; }
+.categoria-header { display: flex; align-items: baseline; gap: 10px; padding: 14px 20px; font: 900 30px/.9 var(--cond); font-stretch: 62%; text-transform: uppercase; color: #fff; border-bottom: 2px solid var(--ink); }
+.categoria-header span { font: 600 13px var(--sans) !important; text-transform: none; opacity: .85; }
+.categoria-header.impresion { background: var(--red); }
+.categoria-header.terminacion { background: var(--ink); }
+.categoria-header.uv { background: var(--yellow); color: var(--ink); }
 .tabla-precios { width: 100%; border-collapse: collapse; }
-.tabla-precios tr { border-bottom: 1px solid #f3f4f6; }
-.tabla-precios td { padding: 12px 20px; }
-.tabla-precios td:first-child { font-weight: 500; }
-.tabla-precios td:last-child { text-align: right; font-weight: 700; color: #059669; }
+.tabla-precios tr { border-bottom: 1.5px dashed var(--line); }
+.tabla-precios tr:last-child { border-bottom: 0; }
+.tabla-precios tr:hover { background: var(--yellow-soft); }
+.tabla-precios td { padding: 11px 20px; }
+.tabla-precios td:last-child { text-align: right; font-weight: 800; color: var(--red); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tabla-precios tr.oculto { display: none; }
-.no-resultados { text-align: center; padding: 40px; color: #6b7280; display: none; }
-.cuerpo-base-card { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 2px solid #3b82f6; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
-.cuerpo-base-card .cuerpo-titulo { font-weight: 700; color: #1e3a8a; font-size: 1.1em; margin-bottom: 10px; }
-.cuerpo-adicional-card { background: white; border: 2px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 12px; }
-.cuerpo-adicional-card.deshabilitado { opacity: 0.5; background: #f9fafb; }
-.cuerpo-adicional-card .cuerpo-titulo { font-weight: 700; color: #1e3a8a; font-size: 1em; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-.cuerpo-acciones-top { display: flex; gap: 5px; }
-.cuerpo-btn-small { background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85em; }
-.cuerpo-btn-small.eliminar { color: #ef4444; border-color: #fecaca; }
-.foil-toggle-row { display: flex; align-items: center; padding: 8px; background: #fef3c7; border: 1px solid #fbbf24; border-radius: 6px; margin-top: 8px; }
-.foil-toggle-row label { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #92400e; cursor: pointer; margin: 0; }
-.foil-dims-box { background: #fffbeb; border: 1px solid #fbbf24; border-radius: 6px; padding: 12px; margin-top: 8px; }
+.no-resultados { text-align: center; padding: 40px; color: var(--muted); display: none; font-weight: 600; }
+
+.pie { margin-top: 40px; padding-top: 16px; border-top: 2px solid var(--ink); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); }
+
+/* ---------- responsive */
 @media (max-width: 1024px) {
-    .grid-principal { grid-template-columns: 1fr; }
-    .panel-config { border-right: none; border-bottom: 2px solid #e5e7eb; }
-    .editor-layout { grid-template-columns: 1fr; height: auto; }
+  .grid-principal { grid-template-columns: 1fr; }
+  .editor-layout { grid-template-columns: 1fr; height: auto; }
+  .panel-capas { border-right: 0; border-bottom: 2px solid var(--ink); }
+  .panel-propiedades { border-left: 0; border-top: 2px solid var(--ink); }
+  .area-trabajo { min-height: 70vh; }
+}
+@media (max-width: 600px) {
+  :root { --tabs-h: 66px; }
+  .header { padding-top: 18px; }
+  .plancha-info { padding: 6px 16px 6px 8px; }
+  .plancha-info .valor { font-size: 17px; }
+  .tab { min-height: 42px; padding: 0 14px; font-size: 14px; }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+  .precio-final-box, .gran-total-box { box-shadow: 5px 5px 0 var(--ink); }
+  .desglose-row { font-size: 14px; }
+  .checkbox-item { flex-wrap: wrap; }
+  .checkbox-item .precio-check { margin-left: 32px; flex-basis: 100%; margin-top: -4px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- barra de precio fija en pantallas chicas */
+.barra-precio { display: none; }
+@media (max-width: 1024px) {
+  .barra-precio { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px; background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 4px 4px 0 var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; text-align: left; }
+  .barra-precio[hidden] { display: none; }
+  .barra-precio b { font: 900 28px/1 var(--cond); font-stretch: 70%; color: var(--red); }
+  .barra-precio small { display: inline; margin: 0; font-size: 12px !important; }
+  .app { padding-bottom: 96px; }
 }
 </style>
 </head>
 <body>
 <div class="app">
-    <div class="header">
-        <div>
-            <h1>🖨️ Pepper Pre</h1>
-            <div class="subtitle">Sistema de Cotización e Impresión</div>
+    <header class="header">
+        <div class="brand">
+            <h1 class="wordmark">Pepper Pre<span class="dot">.</span></h1>
+            <p class="subtitle">El cotizador del taller de <b>Pepper Print</b>. Elegí qué vas a hacer, completá los pasos de la izquierda y el precio se calcula solo a la derecha.</p>
         </div>
-        <div class="plancha-info">
-            <div class="label">Plancha estándar</div>
-            <div class="valor">33 × 48 cm</div>
-        </div>
-    </div>
-    <div class="tabs">
-        <button class="tab activo" onclick="cambiarTab('libritos', this)">📚 Libritos</button>
-        <button class="tab" onclick="cambiarTab('planchas', this)">📐 Calc. Planchas</button>
-        <button class="tab" onclick="cambiarTab('estampas', this)">✉️ Estampas</button>
-        <button class="tab" onclick="cambiarTab('impresion-foil', this)">🎯 Impresión + Foil</button>
-        <button class="tab" onclick="cambiarTab('editor', this)">🖌️ Editor</button>
-        <button class="tab" onclick="cambiarTab('foil', this)">✨ Foil/PVC/UV/Plotter</button>
-        <button class="tab" onclick="cambiarTab('precios', this)">💰 Lista de Precios</button>
-    </div>
+        <div class="plancha-info"><div><div class="label">Plancha estándar</div><div class="valor">33 × 48 cm</div></div></div>
+    </header>
+    <nav class="tabs" aria-label="Calculadoras">
+        <button type="button" class="tab activo" onclick="cambiarTab('libritos', this)"><sup>(1)</sup>Libritos</button>
+        <button type="button" class="tab" onclick="cambiarTab('planchas', this)"><sup>(2)</sup>Planchas</button>
+        <button type="button" class="tab" onclick="cambiarTab('estampas', this)"><sup>(3)</sup>Estampas</button>
+        <button type="button" class="tab" onclick="cambiarTab('impresion-foil', this)"><sup>(4)</sup>Impresión + Foil</button>
+        <button type="button" class="tab" onclick="cambiarTab('editor', this)"><sup>(5)</sup>Editor</button>
+        <button type="button" class="tab" onclick="cambiarTab('foil', this)"><sup>(6)</sup>Terminaciones</button>
+        <button type="button" class="tab" onclick="cambiarTab('precios', this)"><sup>(7)</sup>Precios</button>
+    </nav>
 
     <!-- TAB 1: LIBRITOS -->
     <div class="tab-content activo" id="tab-libritos">
+        <div class="tab-intro"><h2>Libritos</h2><p>Revistas, catálogos y cuadernillos <b>presillados</b>. Poné la medida cerrada y la cantidad de páginas: calcula cómo se arma la plancha, cuántas hacen falta y el precio por ejemplar.</p></div>
         <div class="grid-principal">
             <div class="panel panel-config">
                 <div class="seccion">
-                    <div class="seccion-titulo">📚 Datos del Librito</div>
+                    <div class="seccion-titulo">Medidas y páginas</div>
                     <div class="grid-2">
-                        <div class="campo"><label>Ancho CERRADO (cm):</label><input type="number" id="libAnchoCerrado" value="14.8" step="0.1" onchange="calcularLibrito()"></div>
-                        <div class="campo"><label>Alto CERRADO (cm):</label><input type="number" id="libAltoCerrado" value="21" step="0.1" onchange="calcularLibrito()"></div>
+                        <div class="campo"><label>Ancho cerrado (cm)</label><input type="number" id="libAnchoCerrado" value="14.8" step="0.1" oninput="calcularLibrito()"></div>
+                        <div class="campo"><label>Alto cerrado (cm)</label><input type="number" id="libAltoCerrado" value="21" step="0.1" oninput="calcularLibrito()"></div>
                     </div>
                     <div class="grid-2" style="margin-top: 15px;">
-                        <div class="campo"><label>Total de PÁGINAS (caras):</label><input type="number" id="libPaginas" value="12" min="4" step="4" onchange="calcularLibrito()"></div>
-                        <div class="campo"><label>Cantidad de ejemplares:</label><input type="number" id="libCantidad" value="100" min="1" onchange="calcularLibrito()"></div>
+                        <div class="campo"><label>Páginas (múltiplo de 4)</label><input type="number" id="libPaginas" value="12" min="4" step="4" oninput="calcularLibrito()"></div>
+                        <div class="campo"><label>Ejemplares</label><input type="number" id="libCantidad" value="100" min="1" oninput="calcularLibrito()"></div>
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🎨 Impresión</div>
-                    <div class="sub-seccion"><div class="sub-seccion-titulo">📄 FRENTE</div><div class="campo"><select id="libImpFrente" onchange="calcularLibrito()">
+                    <div class="seccion-titulo">Impresión</div>
+                    <div class="sub-seccion"><div class="sub-seccion-titulo">Frente</div><div class="campo"><select id="libImpFrente" onchange="calcularLibrito()">
                         <option value="8000">Color A3 Ilustración (Gs. 8.000)</option>
                         <option value="11000">Color A3 Grueso (Gs. 11.000)</option>
                         <option value="13000">Color A3 Especial 1 (Gs. 13.000)</option>
@@ -244,7 +366,7 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         <option value="12000">Color Largo Ilustración (Gs. 12.000)</option>
                         <option value="13000">Color Largo Triplex (Gs. 13.000)</option>
                     </select></div></div>
-                    <div class="sub-seccion"><div class="sub-seccion-titulo">📄 DORSO</div><div class="campo"><select id="libImpDorso" onchange="calcularLibrito()">
+                    <div class="sub-seccion"><div class="sub-seccion-titulo">Dorso</div><div class="campo"><select id="libImpDorso" onchange="calcularLibrito()">
                         <option value="8000">Color A3 Ilustración (Gs. 8.000)</option>
                         <option value="11000">Color A3 Grueso (Gs. 11.000)</option>
                         <option value="13000">Color A3 Especial 1 (Gs. 13.000)</option>
@@ -270,12 +392,12 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </select></div></div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">✂️ Acabados</div>
+                    <div class="seccion-titulo">Terminaciones</div>
                     <div class="checkbox-group">
                         <div class="checkbox-item"><input type="checkbox" id="libPresillado" checked onchange="calcularLibrito()"><label for="libPresillado">Presillado para revista</label><span class="precio-check">Gs. 2.000 / ejemplar</span></div>
                         
                         <div class="campo" style="margin-top: 10px;">
-                            <label>Tipo de Corte:</label>
+                            <label>Tipo de Corte</label>
                             <select id="libTipoCorte" onchange="calcularLibrito()">
                                 <option value="0">Sin corte</option>
                                 <option value="1000">Corte Recto A (Gs. 1.000/plancha)</option>
@@ -286,9 +408,9 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         </div>
 
                         <div class="campo">
-                            <label>Cantidad de Doblez por Plancha:</label>
-                            <input type="number" id="libCantidadDoblez" value="1" min="0" onchange="calcularLibrito()">
-                            <small style="color: #6b7280; font-size: 0.8em;">Costo unitario: Gs. 1.000 por doblez</small>
+                            <label>Dobleces por plancha</label>
+                            <input type="number" id="libCantidadDoblez" value="1" min="0" oninput="calcularLibrito()">
+                            <small style="color: #5d5755; font-size: 0.8em;">Costo unitario: Gs. 1.000 por doblez</small>
                         </div>
 
                         <div class="checkbox-item"><input type="checkbox" id="libLaminado1" onchange="calcularLibrito()"><label for="libLaminado1">Laminado Prolam A3 (1 cara)</label><span class="precio-check">Gs. 3.000 / plancha</span></div>
@@ -296,21 +418,22 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">💰 Margen de Utilidad (%)</div>
-                    <input type="number" id="libMargen" value="0" min="0" oninput="calcularLibrito()">
+                    <div class="seccion-titulo">Ganancia</div>
+                    <div class="campo"><label for="libMargen">Margen de ganancia (%)</label><input type="number" id="libMargen" value="0" min="0" oninput="calcularLibrito()"><small>Se suma sobre el costo total. Con 0 ves el precio de costo.</small></div>
                 </div>
             </div>
             <div class="panel panel-resultados">
+                <div class="precio-final-box"><div class="label">Precio de venta</div><div class="precio" id="libPrecioTotal">Gs. 0</div><div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por ejemplar: <strong id="libPrecioUnitario">Gs. 0</strong></div></div>
                 <div class="seccion">
-                    <div class="seccion-titulo">📐 Imposición de Preprensa</div>
+                    <div class="seccion-titulo">Cómo queda en la plancha</div>
                     <div class="imposicion-preview">
-                        <div class="plancha-viz" id="planchaViz" style="width: 264px; height: 384px;"><div class="plancha-label">📄 Plancha 33 × 48 cm (UNA CARA)</div></div>
+                        <div class="plancha-viz" id="planchaViz" style="width: 264px; height: 384px;"><div class="plancha-label">Plancha 33 × 48 cm (una cara)</div></div>
                         <div class="medida-open-badge" id="medidaOpenBadge">Abierto: 29.6 × 21 cm</div>
                     </div>
                     <div class="leyenda-imposicion">
-                        <div class="leyenda-item"><div class="leyenda-linea pagina"></div><span><strong>Página</strong> (azul)</span></div>
-                        <div class="leyenda-item"><div class="leyenda-linea doblez"></div><span><strong>Doblez</strong> (rojo) - se pliega</span></div>
-                        <div class="leyenda-item"><div class="leyenda-linea corte"></div><span><strong>Corte</strong> (gris) - se corta</span></div>
+                        <div class="leyenda-item"><div class="leyenda-linea pagina"></div><span><strong>Página</strong></span></div>
+                        <div class="leyenda-item"><div class="leyenda-linea doblez"></div><span><strong>Doblez</strong>: se pliega</span></div>
+                        <div class="leyenda-item"><div class="leyenda-linea corte"></div><span><strong>Corte</strong>: se corta</span></div>
                     </div>
                     <div class="stats-grid" style="margin-top: 15px;">
                         <div class="stat-box"><div class="stat-label">Páginas por cara</div><div class="stat-value" id="libPagsPorCara">0</div></div>
@@ -322,33 +445,33 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🧾 Desglose de Costos</div>
+                    <div class="seccion-titulo">De dónde sale el precio</div>
                     <div class="desglose">
-                        <div class="desglose-row"><span class="label">🎨 Impresión FRENTE:</span><span class="valor" id="libCostoImpFrente">Gs. 0</span></div>
-                        <div class="desglose-row"><span class="label">🎨 Impresión DORSO:</span><span class="valor" id="libCostoImpDorso">Gs. 0</span></div>
-                        <div class="desglose-row" id="libRowCorte" style="display:none;"><span class="label">✂️ Corte:</span><span class="valor" id="libCostoCorte">Gs. 0</span></div>
-                        <div class="desglose-row" id="libRowDoblez" style="display:none;"><span class="label">📑 Doblez:</span><span class="valor" id="libCostoDoblez">Gs. 0</span></div>
-                        <div class="desglose-row" id="libRowLaminado" style="display:none;"><span class="label">✨ Laminado:</span><span class="valor" id="libCostoLaminado">Gs. 0</span></div>
-                        <div class="desglose-row" id="libRowPresilla" style="display:none;"><span class="label">📚 Presillado:</span><span class="valor" id="libCostoGrapas">Gs. 0</span></div>
-                        <div class="desglose-row total"><span class="label">🏭 COSTO TOTAL:</span><span class="valor" id="libCostoTotal">Gs. 0</span></div>
-                        <div class="desglose-row"><span class="label">📈 Utilidad:</span><span class="valor" id="libCostoUtilidad">Gs. 0</span></div>
+                        <div class="desglose-row"><span class="label">Impresión FRENTE:</span><span class="valor" id="libCostoImpFrente">Gs. 0</span></div>
+                        <div class="desglose-row"><span class="label">Impresión DORSO:</span><span class="valor" id="libCostoImpDorso">Gs. 0</span></div>
+                        <div class="desglose-row" id="libRowCorte" style="display:none;"><span class="label">Corte:</span><span class="valor" id="libCostoCorte">Gs. 0</span></div>
+                        <div class="desglose-row" id="libRowDoblez" style="display:none;"><span class="label">Doblez:</span><span class="valor" id="libCostoDoblez">Gs. 0</span></div>
+                        <div class="desglose-row" id="libRowLaminado" style="display:none;"><span class="label">Laminado:</span><span class="valor" id="libCostoLaminado">Gs. 0</span></div>
+                        <div class="desglose-row" id="libRowPresilla" style="display:none;"><span class="label">Presillado:</span><span class="valor" id="libCostoGrapas">Gs. 0</span></div>
+                        <div class="desglose-row total"><span class="label">Costo total</span><span class="valor" id="libCostoTotal">Gs. 0</span></div>
+                        <div class="desglose-row"><span class="label">Ganancia</span><span class="valor" id="libCostoUtilidad">Gs. 0</span></div>
                     </div>
                 </div>
-                <div class="precio-final-box"><div class="label">💵 PRECIO TOTAL DE VENTA</div><div class="precio" id="libPrecioTotal">Gs. 0</div><div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por ejemplar: <strong id="libPrecioUnitario">Gs. 0</strong></div></div>
             </div>
         </div>
     </div>
 
     <!-- TAB 2: CALCULADORA DE PLANCHAS -->
     <div class="tab-content" id="tab-planchas">
+        <div class="tab-intro"><h2>Planchas</h2><p>Tarjetas, flyers, stickers y todo lo que se <b>repite en la plancha</b>. Poné la medida del diseño y la cantidad: te dice cuántos entran por plancha, cuántas planchas usás y el precio.</p></div>
         <div class="grid-principal">
             <div class="panel panel-config">
                 <div class="seccion">
-                    <div class="seccion-titulo">📐 Dimensiones</div>
+                    <div class="seccion-titulo">Medidas y cantidad</div>
                     <div class="sub-seccion">
                         <div class="sub-seccion-titulo">Tamaño de la Plancha</div>
                         <div class="campo">
-                            <label>Formato de plancha:</label>
+                            <label>Formato de plancha</label>
                             <select id="calcPlanchaFormato" onchange="actualizarPlanchaCustom()">
                                 <option value="33,48">A3+ / Digital (33 × 48 cm)</option>
                                 <option value="21,29.7">A4 (21 × 29.7 cm)</option>
@@ -358,34 +481,34 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                             </select>
                         </div>
                         <div class="grid-2" id="calcPlanchaCustom" style="display:none;">
-                            <div class="campo"><label>Ancho plancha (cm):</label><input type="number" id="calcPlanchaAncho" value="33" step="0.1" onchange="calcularPlanchas()"></div>
-                            <div class="campo"><label>Alto plancha (cm):</label><input type="number" id="calcPlanchaAlto" value="48" step="0.1" onchange="calcularPlanchas()"></div>
+                            <div class="campo"><label>Ancho plancha (cm)</label><input type="number" id="calcPlanchaAncho" value="33" step="0.1" oninput="calcularPlanchas()"></div>
+                            <div class="campo"><label>Alto plancha (cm)</label><input type="number" id="calcPlanchaAlto" value="48" step="0.1" oninput="calcularPlanchas()"></div>
                         </div>
                     </div>
                     <div class="sub-seccion">
                         <div class="sub-seccion-titulo">Tamaño del Diseño</div>
                         <div class="grid-2">
-                            <div class="campo"><label>Ancho diseño (cm):</label><input type="number" id="calcDisenoAncho" value="10" step="0.1" min="0.1" onchange="calcularPlanchas()"></div>
-                            <div class="campo"><label>Alto diseño (cm):</label><input type="number" id="calcDisenoAlto" value="15" step="0.1" min="0.1" onchange="calcularPlanchas()"></div>
+                            <div class="campo"><label>Ancho diseño (cm)</label><input type="number" id="calcDisenoAncho" value="10" step="0.1" min="0.1" oninput="calcularPlanchas()"></div>
+                            <div class="campo"><label>Alto diseño (cm)</label><input type="number" id="calcDisenoAlto" value="15" step="0.1" min="0.1" oninput="calcularPlanchas()"></div>
                         </div>
                         <div class="campo">
-                            <label>Margen / Sangrado entre diseños (cm):</label>
-                            <input type="number" id="calcMargen" value="0.5" step="0.1" min="0" onchange="calcularPlanchas()">
+                            <label>Margen / Sangrado entre diseños (cm)</label>
+                            <input type="number" id="calcMargen" value="0.5" step="0.1" min="0" oninput="calcularPlanchas()">
                         </div>
                     </div>
                     <div class="campo">
-                        <label>Cantidad total a producir:</label>
-                        <input type="number" id="calcCantidad" value="100" min="1" onchange="calcularPlanchas()">
+                        <label>Cantidad total a producir</label>
+                        <input type="number" id="calcCantidad" value="100" min="1" oninput="calcularPlanchas()">
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🎨 Material e Impresión</div>
+                    <div class="seccion-titulo">Papel e impresión</div>
                     
                     <!-- IMPRESIÓN FRENTE -->
                     <div class="campo">
-                        <label>Tipo de impresión FRENTE:</label>
+                        <label>Impresión del frente</label>
                         <select id="calcMaterial" onchange="calcularPlanchas()">
-                            <optgroup label="📄 Materiales A3 (33×48 cm)" id="grupoA3">
+                            <optgroup label="Materiales A3 (33×48 cm)" id="grupoA3">
                                 <option value="6000">A3 Papel Historias Ricoh (Gs. 6.000)</option>
                                 <option value="7000">A3 Papel Historias Canon (Gs. 7.000)</option>
                                 <option value="8000">Color A3 Ilustración (Gs. 8.000)</option>
@@ -410,7 +533,7 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                                 <option value="12000">Color Largo Ilustración (Gs. 12.000)</option>
                                 <option value="13000">Color Largo Triplex (Gs. 13.000)</option>
                             </optgroup>
-                            <optgroup label="📄 Materiales A4 (21×29.7 cm)" id="grupoA4" style="display:none;">
+                            <optgroup label="Materiales A4 (21×29.7 cm)" id="grupoA4" style="display:none;">
                                 <option value="5000">Color A4 Ilustración (Gs. 5.000)</option>
                                 <option value="7000">Color A4 Grueso (Gs. 7.000)</option>
                                 <option value="8000">Color A4 Especial 1 (Gs. 8.000)</option>
@@ -432,11 +555,11 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
 
                     <!-- NUEVO: IMPRESIÓN DORSO CON SELECT INDEPENDIENTE -->
-                    <div class="campo" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
-                        <label>Tipo de impresión DORSO:</label>
+                    <div class="campo" style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #e6ddd0;">
+                        <label>Impresión del dorso</label>
                         <select id="calcMaterialDorso" onchange="calcularPlanchas()">
                             <option value="0">Sin impresión dorso</option>
-                            <optgroup label="📄 Materiales A3 (33×48 cm)">
+                            <optgroup label="Materiales A3 (33×48 cm)">
                                 <option value="6000">A3 Papel Historias Ricoh (Gs. 6.000)</option>
                                 <option value="7000">A3 Papel Historias Canon (Gs. 7.000)</option>
                                 <option value="8000">Color A3 Ilustración (Gs. 8.000)</option>
@@ -461,7 +584,7 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                                 <option value="12000">Color Largo Ilustración (Gs. 12.000)</option>
                                 <option value="13000">Color Largo Triplex (Gs. 13.000)</option>
                             </optgroup>
-                            <optgroup label="📄 Materiales A4 (21×29.7 cm)">
+                            <optgroup label="Materiales A4 (21×29.7 cm)">
                                 <option value="5000">Color A4 Ilustración (Gs. 5.000)</option>
                                 <option value="7000">Color A4 Grueso (Gs. 7.000)</option>
                                 <option value="8000">Color A4 Especial 1 (Gs. 8.000)</option>
@@ -483,7 +606,7 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">✂️ Acabados</div>
+                    <div class="seccion-titulo">Terminaciones</div>
                     <div class="checkbox-group">
                         <div class="checkbox-item"><input type="checkbox" id="calcCorteA" onchange="calcularPlanchas()"><label for="calcCorteA">Corte Recto A</label><span class="precio-check">Gs. 1.000 / plancha</span></div>
                         <div class="checkbox-item"><input type="checkbox" id="calcCorteB" onchange="calcularPlanchas()"><label for="calcCorteB">Corte Recto B</label><span class="precio-check">Gs. 2.500 / plancha</span></div>
@@ -492,9 +615,9 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         <div class="checkbox-item"><input type="checkbox" id="calcCortePuntas" onchange="calcularPlanchas()"><label for="calcCortePuntas">Corte de Puntas</label><span class="precio-check">Gs. 500 / unidad</span></div>
                         
                         <div class="campo" style="margin-top: 10px;">
-                            <label>Cantidad de Doblez por Plancha:</label>
-                            <input type="number" id="calcCantidadDoblez" value="0" min="0" onchange="calcularPlanchas()">
-                            <small style="color: #6b7280; font-size: 0.8em;">Costo: Gs. 1.000 por doblez</small>
+                            <label>Dobleces por plancha</label>
+                            <input type="number" id="calcCantidadDoblez" value="0" min="0" oninput="calcularPlanchas()">
+                            <small style="color: #5d5755; font-size: 0.8em;">Costo: Gs. 1.000 por doblez</small>
                         </div>
 
                         <div class="checkbox-item"><input type="checkbox" id="calcLaminado1" onchange="calcularPlanchas()"><label for="calcLaminado1">Laminado Prolam (1 cara)</label><span class="precio-check">Gs. 3.000 / plancha</span></div>
@@ -502,13 +625,13 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🔗 Cinta Doble Faz</div>
+                    <div class="seccion-titulo">Cinta doble faz</div>
                     <div class="checkbox-item" style="margin-bottom: 8px;">
                         <input type="checkbox" id="calcCintaPlancha" onchange="calcularPlanchas()">
                         <label for="calcCintaPlancha"><strong>Cinta Doble Faz (por plancha)</strong></label>
                     </div>
                     <div class="campo" id="calcCintaPlanchaTipoCampo" style="display:none; margin-left: 28px;">
-                        <label>Tipo de cinta:</label>
+                        <label>Tipo de cinta</label>
                         <select id="calcCintaPlanchaTipo" onchange="calcularPlanchas()">
                             <option value="1000">Cinta Doble Faz 1 (Gs. 1.000/plancha)</option>
                             <option value="2000">Cinta Doble Faz 2 (Gs. 2.000/plancha)</option>
@@ -520,7 +643,7 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         <label for="calcCintaUnidad"><strong>Cinta Doble Faz (por unidad)</strong></label>
                     </div>
                     <div class="campo" id="calcCintaUnidadTipoCampo" style="display:none; margin-left: 28px;">
-                        <label>Tipo de cinta:</label>
+                        <label>Tipo de cinta</label>
                         <select id="calcCintaUnidadTipo" onchange="calcularPlanchas()">
                             <option value="1000">Cinta Doble Faz 1 (Gs. 1.000/unidad)</option>
                             <option value="2000">Cinta Doble Faz 2 (Gs. 2.000/unidad)</option>
@@ -529,9 +652,9 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🎯 Troquel (Automático)</div>
+                    <div class="seccion-titulo">Troquel</div>
                     <div class="campo">
-                        <label>Tipo de troquel:</label>
+                        <label>Tipo de troquel</label>
                         <select id="calcTroquel" onchange="manejarTroquelAuto()">
                             <option value="0">Sin troquel (usar dimensiones manuales)</option>
                             <option value="800">Troquel Circular (Gs. 800/unidad)</option>
@@ -540,35 +663,40 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         </select>
                     </div>
                     <div id="troquelDimsBox" style="display:none;" class="foil-dims-box">
-                        <p style="font-size: 0.85em; color: #92400e; margin-bottom: 8px;">⚠️ Definir dimensiones exactas del corte.</p>
+                        <p style="font-size: 0.85em; color: #161414; margin-bottom: 8px;">Poné la medida exacta del corte: se usa en lugar de la medida del diseño.</p>
                         
                         <!-- Campo Diámetro (solo para circular) -->
                         <div id="troquelCircleField" class="campo" style="display:none;">
-                            <label>Diámetro del Troquel (cm):</label>
-                            <input type="number" id="calcTroquelDim" value="5" step="0.1" min="0.1" onchange="calcularPlanchas()">
+                            <label>Diámetro del Troquel (cm)</label>
+                            <input type="number" id="calcTroquelDim" value="5" step="0.1" min="0.1" oninput="calcularPlanchas()">
                         </div>
 
                         <!-- Campos Ancho/Alto (para simple/complejo) -->
                         <div id="troquelRectFields" class="grid-2" style="display:none;">
-                            <div class="campo"><label>Ancho Troquel (cm):</label><input type="number" id="calcTroquelAncho" value="5" step="0.1" min="0.1" onchange="calcularPlanchas()"></div>
-                            <div class="campo"><label>Alto Troquel (cm):</label><input type="number" id="calcTroquelAlto" value="5" step="0.1" min="0.1" onchange="calcularPlanchas()"></div>
+                            <div class="campo"><label>Ancho Troquel (cm)</label><input type="number" id="calcTroquelAncho" value="5" step="0.1" min="0.1" oninput="calcularPlanchas()"></div>
+                            <div class="campo"><label>Alto Troquel (cm)</label><input type="number" id="calcTroquelAlto" value="5" step="0.1" min="0.1" oninput="calcularPlanchas()"></div>
                         </div>
 
                         <div class="campo">
-                            <label>Margen extra / Sangrado alrededor del troquel (cm):</label>
-                            <input type="number" id="calcTroquelMargin" value="0.2" step="0.1" min="0" onchange="calcularPlanchas()">
-                            <small style="color: #6b7280; font-size: 0.8em;">Se suma al ancho y alto calculado.</small>
+                            <label>Margen extra / Sangrado alrededor del troquel (cm)</label>
+                            <input type="number" id="calcTroquelMargin" value="0.2" step="0.1" min="0" oninput="calcularPlanchas()">
+                            <small style="color: #5d5755; font-size: 0.8em;">Se suma al ancho y alto calculado.</small>
                         </div>
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">💰 Margen de Utilidad (%)</div>
-                    <input type="number" id="calcMargenUtilidad" value="0" min="0" oninput="calcularPlanchas()">
+                    <div class="seccion-titulo">Ganancia</div>
+                    <div class="campo"><label for="calcMargenUtilidad">Margen de ganancia (%)</label><input type="number" id="calcMargenUtilidad" value="0" min="0" oninput="calcularPlanchas()"><small>Se suma sobre el costo total. Con 0 ves el precio de costo.</small></div>
                 </div>
             </div>
             <div class="panel panel-resultados">
+                <div class="precio-final-box">
+                    <div class="label">Precio de venta</div>
+                    <div class="precio" id="calcPrecioTotal">Gs. 0</div>
+                    <div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por unidad: <strong id="calcPrecioUnitario">Gs. 0</strong></div>
+                </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">📐 Imposición Visual</div>
+                    <div class="seccion-titulo">Cómo queda en la plancha</div>
                     <div class="imposicion-preview">
                         <div class="plancha-viz" id="calcPlanchaBase" style="width: 330px; height: 480px;"></div>
                         <div class="medida-open-badge" id="calcPlanchaDimensiones">Plancha: 33 × 48 cm | Diseño: 10 × 15 cm</div>
@@ -582,25 +710,20 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🧾 Desglose de Costos</div>
+                    <div class="seccion-titulo">De dónde sale el precio</div>
                     <div class="desglose">
-                        <div class="desglose-row"><span class="label">🎨 Impresión Frente:</span><span class="valor" id="calcCostoImpresion">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowDorso" style="display:none;"><span class="label">🔄 Impresión Dorso:</span><span class="valor" id="calcCostoDorso">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowCorte" style="display:none;"><span class="label">✂️ Corte:</span><span class="valor" id="calcCostoCorte">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowDoblez" style="display:none;"><span class="label">📑 Doblez:</span><span class="valor" id="calcCostoDoblez">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowCortePuntas" style="display:none;"><span class="label">✂️ Corte de Puntas:</span><span class="valor" id="calcCostoCortePuntas">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowLaminado" style="display:none;"><span class="label">✨ Laminado:</span><span class="valor" id="calcCostoLaminado">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowCintaPlancha" style="display:none;"><span class="label">🔗 Cinta Doble Faz (plancha):</span><span class="valor" id="calcCostoCintaPlancha">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowCintaUnidad" style="display:none;"><span class="label">🔗 Cinta Doble Faz (unidad):</span><span class="valor" id="calcCostoCintaUnidad">Gs. 0</span></div>
-                        <div class="desglose-row" id="calcRowTroquel" style="display:none;"><span class="label">🎯 Troquel:</span><span class="valor" id="calcCostoTroquel">Gs. 0</span></div>
-                        <div class="desglose-row total"><span class="label">🏭 COSTO TOTAL:</span><span class="valor" id="calcCostoTotal">Gs. 0</span></div>
-                        <div class="desglose-row"><span class="label">📈 Utilidad:</span><span class="valor" id="calcCostoUtilidad">Gs. 0</span></div>
+                        <div class="desglose-row"><span class="label">Impresión Frente:</span><span class="valor" id="calcCostoImpresion">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowDorso" style="display:none;"><span class="label">Impresión Dorso:</span><span class="valor" id="calcCostoDorso">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowCorte" style="display:none;"><span class="label">Corte:</span><span class="valor" id="calcCostoCorte">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowDoblez" style="display:none;"><span class="label">Doblez:</span><span class="valor" id="calcCostoDoblez">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowCortePuntas" style="display:none;"><span class="label">Corte de Puntas:</span><span class="valor" id="calcCostoCortePuntas">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowLaminado" style="display:none;"><span class="label">Laminado:</span><span class="valor" id="calcCostoLaminado">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowCintaPlancha" style="display:none;"><span class="label">Cinta doble faz (plancha):</span><span class="valor" id="calcCostoCintaPlancha">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowCintaUnidad" style="display:none;"><span class="label">Cinta doble faz (unidad):</span><span class="valor" id="calcCostoCintaUnidad">Gs. 0</span></div>
+                        <div class="desglose-row" id="calcRowTroquel" style="display:none;"><span class="label">Troquel:</span><span class="valor" id="calcCostoTroquel">Gs. 0</span></div>
+                        <div class="desglose-row total"><span class="label">Costo total</span><span class="valor" id="calcCostoTotal">Gs. 0</span></div>
+                        <div class="desglose-row"><span class="label">Ganancia</span><span class="valor" id="calcCostoUtilidad">Gs. 0</span></div>
                     </div>
-                </div>
-                <div class="precio-final-box">
-                    <div class="label">💵 PRECIO TOTAL DE VENTA</div>
-                    <div class="precio" id="calcPrecioTotal">Gs. 0</div>
-                    <div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por unidad: <strong id="calcPrecioUnitario">Gs. 0</strong></div>
                 </div>
             </div>
         </div>
@@ -608,14 +731,15 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
 
     <!-- TAB 3: ESTAMPAS -->
     <div class="tab-content" id="tab-estampas">
+        <div class="tab-intro"><h2>Estampas</h2><p>Invitaciones y piezas con <b>varias capas</b> (cuerpos) pegadas, con foil, ojal, perforado o puntas redondeadas. Armá el cuerpo base y sumá los cuerpos que necesites.</p></div>
         <div class="grid-principal">
             <div class="panel panel-config">
                 <div class="seccion">
-                    <div class="seccion-titulo">📦 CUERPO BASE (Estampa Principal)</div>
+                    <div class="seccion-titulo">Cuerpo base (la pieza principal)</div>
                     <div class="cuerpo-base-card">
-                        <div class="cuerpo-titulo">🎯 Cuerpo Base</div>
+                        <div class="cuerpo-titulo">Cuerpo base</div>
                         <div class="campo">
-                            <label>Material / Papel:</label>
+                            <label>Material / Papel</label>
                             <select id="estBaseMaterial" onchange="calcularEstampas()">
                                 <option value="9000">Opalina Lisa 240 grs (Gs. 9.000/plancha)</option>
                                 <option value="10000">Cartulina de Color Especial (Gs. 10.000/plancha)</option>
@@ -637,68 +761,68 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                             </select>
                         </div>
                         <div class="grid-2">
-                            <div class="campo"><label>Ancho (cm):</label><input type="number" id="estBaseAncho" value="11" step="0.1" min="0.1" onchange="calcularEstampas()"></div>
-                            <div class="campo"><label>Alto (cm):</label><input type="number" id="estBaseAlto" value="22" step="0.1" min="0.1" onchange="calcularEstampas()"></div>
+                            <div class="campo"><label>Ancho (cm)</label><input type="number" id="estBaseAncho" value="11" step="0.1" min="0.1" oninput="calcularEstampas()"></div>
+                            <div class="campo"><label>Alto (cm)</label><input type="number" id="estBaseAlto" value="22" step="0.1" min="0.1" oninput="calcularEstampas()"></div>
                         </div>
                         <div class="grid-2">
-                            <div class="campo"><label>Forma:</label><select id="estBaseForma" onchange="calcularEstampas()"><option value="rect">Rectangular</option><option value="circ">Circular</option></select></div>
-                            <div class="campo"><label>Troquel:</label><select id="estBaseTroquel" onchange="calcularEstampas()"><option value="0">Sin troquel</option><option value="800">Troquel Circular (Gs. 800/un)</option><option value="1000">Troquel Simple (Gs. 1.000/un)</option><option value="1500">Troquel Complejo (Gs. 1.500/un)</option></select></div>
+                            <div class="campo"><label>Forma</label><select id="estBaseForma" onchange="calcularEstampas()"><option value="rect">Rectangular</option><option value="circ">Circular</option></select></div>
+                            <div class="campo"><label>Troquel</label><select id="estBaseTroquel" onchange="calcularEstampas()"><option value="0">Sin troquel</option><option value="800">Troquel Circular (Gs. 800/un)</option><option value="1000">Troquel Simple (Gs. 1.000/un)</option><option value="1500">Troquel Complejo (Gs. 1.500/un)</option></select></div>
                         </div>
                         <div class="grid-2">
-                            <div class="campo"><label>Corte:</label><select id="estBaseCorte" onchange="calcularEstampas()"><option value="0">Sin corte</option><option value="1000">Corte Recto A (Gs. 1.000/plancha)</option><option value="2500">Corte Recto B (Gs. 2.500/plancha)</option><option value="5500">Corte Recto C (Gs. 5.500/plancha)</option><option value="10000">Corte D (Gs. 10.000/plancha)</option></select></div>
-                            <div class="campo"><label>Cantidad:</label><input type="number" id="estCantidad" value="100" min="1" onchange="calcularEstampas()"></div>
+                            <div class="campo"><label>Corte</label><select id="estBaseCorte" onchange="calcularEstampas()"><option value="0">Sin corte</option><option value="1000">Corte Recto A (Gs. 1.000/plancha)</option><option value="2500">Corte Recto B (Gs. 2.500/plancha)</option><option value="5500">Corte Recto C (Gs. 5.500/plancha)</option><option value="10000">Corte D (Gs. 10.000/plancha)</option></select></div>
+                            <div class="campo"><label>Cantidad</label><input type="number" id="estCantidad" value="100" min="1" oninput="calcularEstampas()"></div>
                         </div>
                         <div style="margin-top: 10px;">
                             <div class="checkbox-item" style="margin-bottom: 6px;"><input type="checkbox" id="estBasePuntas" onchange="calcularEstampas()"><label for="estBasePuntas">Puntas redondeadas</label><span class="precio-check">Gs. 500 / unidad</span></div>
                             <div class="checkbox-item" style="margin-bottom: 6px;"><input type="checkbox" id="estBaseOjal" onchange="calcularEstampas()"><label for="estBaseOjal">Ojal</label><span class="precio-check">Gs. 800 / unidad</span></div>
                             <div class="checkbox-item" style="margin-bottom: 6px;"><input type="checkbox" id="estBasePerforado" onchange="calcularEstampas()"><label for="estBasePerforado">Perforado</label><span class="precio-check">Gs. 100 / unidad</span></div>
-                            <div class="checkbox-item" style="margin-bottom: 6px;"><input type="checkbox" id="estBaseDobleImpresion" onchange="calcularEstampas()"><label for="estBaseDobleImpresion"><strong>Doble Impresión (Dorso)</strong></label><span class="precio-check">Gs. 7.000 / plancha</span></div>
+                            <div class="checkbox-item" style="margin-bottom: 6px;"><input type="checkbox" id="estBaseDobleImpresion" onchange="calcularEstampas()"><label for="estBaseDobleImpresion">Impresión del dorso</label><span class="precio-check">Gs. 7.000 / plancha</span></div>
                         </div>
                         <div class="foil-toggle-row">
-                            <label><input type="checkbox" id="estBaseFoil" onchange="toggleFoilBase()"><span>✨ Aplicar Foil al Cuerpo Base</span></label>
+                            <label><input type="checkbox" id="estBaseFoil" onchange="toggleFoilBase()"><span>Aplicar Foil al Cuerpo Base</span></label>
                         </div>
                         <div id="estBaseFoilDims" style="display:none;" class="foil-dims-box">
                             <div class="grid-2">
-                                <div class="campo" style="margin-bottom: 0;"><label>Ancho foil (cm):</label><input type="number" id="estBaseFoilAncho" value="5" step="0.1" min="0.1" onchange="calcularEstampas()"></div>
-                                <div class="campo" style="margin-bottom: 0;"><label>Alto foil (cm):</label><input type="number" id="estBaseFoilAlto" value="5" step="0.1" min="0.1" onchange="calcularEstampas()"></div>
+                                <div class="campo" style="margin-bottom: 0;"><label>Ancho foil (cm)</label><input type="number" id="estBaseFoilAncho" value="5" step="0.1" min="0.1" oninput="calcularEstampas()"></div>
+                                <div class="campo" style="margin-bottom: 0;"><label>Alto foil (cm)</label><input type="number" id="estBaseFoilAlto" value="5" step="0.1" min="0.1" oninput="calcularEstampas()"></div>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="seccion">
                     <div class="seccion-titulo" style="display: flex; justify-content: space-between; align-items: center;">
-                        <span>📚 Cuerpos Adicionales</span>
-                        <button class="btn-secundario" style="width: auto; padding: 6px 12px; margin: 0;" onclick="agregarCuerpoAdicional()">➕ Agregar</button>
+                        <span>Cuerpos adicionales</span>
+                        <button class="btn-secundario" style="width: auto; padding: 6px 12px; margin: 0;" onclick="agregarCuerpoAdicional()">+ Agregar cuerpo</button>
                     </div>
                     <div id="estCuerposContainer"></div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">💰 Margen de Utilidad (%)</div>
-                    <input type="number" id="estMargen" value="0" min="0" oninput="calcularEstampas()">
+                    <div class="seccion-titulo">Ganancia</div>
+                    <div class="campo"><label for="estMargen">Margen de ganancia (%)</label><input type="number" id="estMargen" value="0" min="0" oninput="calcularEstampas()"><small>Se suma sobre el costo total. Con 0 ves el precio de costo.</small></div>
                 </div>
             </div>
             <div class="panel panel-resultados">
+                <div class="precio-final-box">
+                    <div class="label">Precio de venta</div>
+                    <div class="precio" id="estPrecioTotal">Gs. 0</div>
+                    <div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por estampa: <strong id="estPrecioUnitario">Gs. 0</strong></div>
+                </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">📐 Visualización en Plancha</div>
+                    <div class="seccion-titulo">Cómo queda en la plancha</div>
                     <div class="imposicion-preview">
                         <div class="plancha-viz" id="estPlanchaBase" style="width: 330px; height: 480px;"></div>
                         <div class="medida-open-badge" id="estPlanchaDimensiones">Plancha: 33 × 48 cm | Base: 11 × 22 cm</div>
                     </div>
                     <div class="stats-grid" style="margin-top: 15px;">
                         <div class="stat-box destacado"><div class="stat-label">Estampas por plancha</div><div class="stat-value" id="estEstampasPorPlancha">0</div></div>
-                        <div class="stat-box"><div class="stat-label">Planchas totales (Todas las capas)</div><div class="stat-value" id="estPlanchasTotales">0</div></div>
+                        <div class="stat-box"><div class="stat-label">Planchas totales (todas las capas)</div><div class="stat-value" id="estPlanchasTotales">0</div></div>
                         <div class="stat-box"><div class="stat-label">Cuerpos activos</div><div class="stat-value" id="estCuerposActivos">1</div></div>
                         <div class="stat-box tapa"><div class="stat-label">Desperdicio est.</div><div class="stat-value" id="estDesperdicio">0%</div></div>
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🧾 Desglose de Costos</div>
+                    <div class="seccion-titulo">De dónde sale el precio</div>
                     <div class="desglose" id="estDesgloseCostos"></div>
-                </div>
-                <div class="precio-final-box">
-                    <div class="label">💵 PRECIO TOTAL DE VENTA</div>
-                    <div class="precio" id="estPrecioTotal">Gs. 0</div>
-                    <div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por estampa: <strong id="estPrecioUnitario">Gs. 0</strong></div>
                 </div>
             </div>
         </div>
@@ -706,10 +830,11 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
 
     <!-- TAB 4: IMPRESIÓN + FOIL -->
     <div class="tab-content" id="tab-impresion-foil">
+        <div class="tab-intro"><h2>Impresión <em>+ Foil</em></h2><p>Diseños impresos con <b>una o varias zonas de foil</b>. Calcula las pasadas, el laminado entre pasadas y el foil según el área total.</p></div>
         <div class="grid-principal">
             <div class="panel panel-config">
                 <div class="seccion">
-                    <div class="seccion-titulo">🎯 Configuración General</div>
+                    <div class="seccion-titulo">Forma y medida</div>
                     <div class="sub-seccion">
                         <div class="sub-seccion-titulo">Forma del Diseño</div>
                         <div class="checkbox-group">
@@ -720,27 +845,27 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     <div class="sub-seccion">
                         <div class="sub-seccion-titulo">Tamaño del Diseño</div>
                         <div class="grid-2" id="disenoRectDimsIF">
-                            <div class="campo"><label>Ancho (cm):</label><input type="number" id="ifDisenoAncho" value="9" step="0.1" min="0.1" onchange="calcularImpresionFoil()"></div>
-                            <div class="campo"><label>Alto (cm):</label><input type="number" id="ifDisenoAlto" value="20" step="0.1" min="0.1" onchange="calcularImpresionFoil()"></div>
+                            <div class="campo"><label>Ancho (cm)</label><input type="number" id="ifDisenoAncho" value="9" step="0.1" min="0.1" oninput="calcularImpresionFoil()"></div>
+                            <div class="campo"><label>Alto (cm)</label><input type="number" id="ifDisenoAlto" value="20" step="0.1" min="0.1" oninput="calcularImpresionFoil()"></div>
                         </div>
-                        <div class="campo" id="disenoCircDimIF" style="display:none;"><label>Diámetro (cm):</label><input type="number" id="ifDisenoDiametro" value="10" step="0.1" min="0.1" onchange="calcularImpresionFoil()"></div>
+                        <div class="campo" id="disenoCircDimIF" style="display:none;"><label>Diámetro (cm)</label><input type="number" id="ifDisenoDiametro" value="10" step="0.1" min="0.1" oninput="calcularImpresionFoil()"></div>
                     </div>
                     
-                    <div class="sub-seccion" style="background: #fffbeb; border-color: #fbbf24;">
-                        <div class="sub-seccion-titulo" style="color: #92400e;">✨ Foils Adicionales (Multi-foiling)</div>
-                        <p style="font-size: 0.8em; color: #6b7280; margin-bottom: 10px;">Agregá múltiples áreas de foil con distintos tamaños.</p>
+                    <div class="sub-seccion" style="background: #fffbd1; border-color: #b88a00;">
+                        <div class="sub-seccion-titulo" style="color: #161414;">Zonas de foil</div>
+                        <p style="font-size: 0.8em; color: #5d5755; margin-bottom: 10px;">Agregá una zona por cada foil que lleve el diseño, con su medida.</p>
                         <div class="grid-3">
-                            <div class="campo"><label>Ancho (cm):</label><input type="number" id="addFoilAncho" value="5" step="0.1" min="0.1"></div>
-                            <div class="campo"><label>Alto (cm):</label><input type="number" id="addFoilAlto" value="5" step="0.1" min="0.1"></div>
-                            <div class="campo"><label>Forma:</label><select id="addFoilForma"><option value="rect">Rect</option><option value="circ">Circ</option></select></div>
+                            <div class="campo"><label>Ancho (cm)</label><input type="number" id="addFoilAncho" value="5" step="0.1" min="0.1"></div>
+                            <div class="campo"><label>Alto (cm)</label><input type="number" id="addFoilAlto" value="5" step="0.1" min="0.1"></div>
+                            <div class="campo"><label>Forma</label><select id="addFoilForma"><option value="rect">Rect</option><option value="circ">Circ</option></select></div>
                         </div>
-                        <button class="btn-secundario" style="padding: 8px; font-size: 0.9em;" onclick="agregarFoilAddon()">➕ Agregar Foil</button>
+                        <button class="btn-secundario" style="padding: 8px; font-size: 0.9em;" onclick="agregarFoilAddon()">+ Agregar zona de foil</button>
                         <div id="listaFoilsAddons" style="margin-top: 10px;"></div>
                     </div>
 
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🎨 Tipo de Producción</div>
+                    <div class="seccion-titulo">Tipo de producción</div>
                     <div class="campo">
                         <select id="ifTipoProduccion" onchange="calcularImpresionFoil()">
                             <option value="1pasada-sinlam">1 pasada sin laminado</option>
@@ -751,7 +876,7 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">📄 Tipo de Impresión</div>
+                    <div class="seccion-titulo">Papel e impresión</div>
                     <div class="campo">
                         <select id="ifTipoImpresion" onchange="calcularImpresionFoil()">
                              <option value="8000">Color A3 Ilustración (Gs. 8.000/plancha)</option>
@@ -779,7 +904,7 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">✂️ Corte / Troquel</div>
+                    <div class="seccion-titulo">Corte o troquel</div>
                     <div class="campo">
                         <select id="ifTipoCorte" onchange="calcularImpresionFoil()">
                             <option value="0">Sin corte</option>
@@ -794,14 +919,20 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="campo"><label>Cantidad total:</label><input type="number" id="ifCantidad" value="100" min="1" onchange="calcularImpresionFoil()"></div>
-                    <div class="campo"><label>Margen de Utilidad (%):</label><input type="number" id="ifMargen" value="0" min="0" oninput="calcularImpresionFoil()"></div>
+                    <div class="seccion-titulo">Cantidad y ganancia</div>
+                    <div class="campo"><label>Cantidad total</label><input type="number" id="ifCantidad" value="100" min="1" oninput="calcularImpresionFoil()"></div>
+                    <div class="campo"><label>Margen de ganancia (%)</label><input type="number" id="ifMargen" value="0" min="0" oninput="calcularImpresionFoil()"><small>Se suma sobre el costo total. Con 0 ves el precio de costo.</small></div>
                 </div>
             </div>
             <div class="panel panel-resultados">
+                <div class="precio-final-box">
+                    <div class="label">Precio de venta</div>
+                    <div class="precio" id="ifPrecioTotal">Gs. 0</div>
+                    <div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por unidad: <strong id="ifPrecioUnitario">Gs. 0</strong></div>
+                </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">📐 Imposición Visual</div>
-                    <div class="alerta error" id="ifAlerta" style="display:none;">⚠️ El diseño es más grande que la plancha.</div>
+                    <div class="seccion-titulo">Cómo queda en la plancha</div>
+                    <div class="alerta error" id="ifAlerta" style="display:none;">El diseño es más grande que la plancha.</div>
                     <div class="imposicion-preview">
                         <div class="plancha-viz" id="ifPlanchaBase" style="width: 330px; height: 480px;"></div>
                         <div class="medida-open-badge" id="ifPlanchaDimensiones">Plancha: 33 × 48 cm</div>
@@ -814,13 +945,8 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                 </div>
                 <div class="seccion">
-                    <div class="seccion-titulo">🧾 Desglose de Costos</div>
+                    <div class="seccion-titulo">De dónde sale el precio</div>
                     <div class="desglose" id="ifDesgloseCostos"></div>
-                </div>
-                <div class="precio-final-box">
-                    <div class="label">💵 PRECIO TOTAL DE VENTA</div>
-                    <div class="precio" id="ifPrecioTotal">Gs. 0</div>
-                    <div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">Precio por unidad: <strong id="ifPrecioUnitario">Gs. 0</strong></div>
                 </div>
             </div>
         </div>
@@ -828,34 +954,35 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
 
     <!-- TAB 5: EDITOR VISUAL -->
     <div class="tab-content" id="tab-editor">
+        <div class="tab-intro"><h2>Editor</h2><p>Armá la plancha <b>a mano</b>: subí tus archivos (JPG, PNG, SVG o PDF), arrastralos y mirá las medidas reales en centímetros.</p></div>
         <div class="editor-layout">
             <div class="panel-capas">
-                <h3>📑 Capas</h3>
+                <h3>Capas</h3>
                 <div class="upload-mini" onclick="document.getElementById('editorFileInput').click()">
-                    <div style="font-size: 1.5em;">📁</div>
-                    <div style="font-size: 0.8em; color: #1e40af; font-weight: 600;">Subir imagen</div>
-                    <div style="font-size: 0.7em; color: #6b7280;">JPG, PNG, SVG, PDF, AI</div>
+                    <div class="up-plus">+</div>
+                    <div class="up-t">Subir archivos</div>
+                    <div class="up-s">JPG, PNG, SVG, PDF, AI</div>
                     <input type="file" id="editorFileInput" accept="image/*,.pdf,.ai,.svg" multiple onchange="subirImagenesEditor(this.files)">
                 </div>
-                <div id="listaCapas"><div class="empty-state"><div class="icono">🖼️</div><div style="font-size: 0.85em;">No hay elementos</div></div></div>
-                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e5e7eb;">
-                    <h3 style="margin-bottom: 8px;">⚙️ Opciones</h3>
+                <div id="listaCapas"><div class="empty-state"><div class="icono"></div><div style="font-size: 0.85em;">Todavía no subiste nada</div></div></div>
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e6ddd0;">
+                    <h3 style="margin-bottom: 8px;">Opciones</h3>
                     <div class="checkbox-item" style="margin-bottom: 6px;"><input type="checkbox" id="snapGrid" checked><label for="snapGrid" style="font-size: 0.85em;">Snap a grid (0.5cm)</label></div>
                     <div class="checkbox-item" style="margin-bottom: 6px;"><input type="checkbox" id="showGrid" checked onchange="toggleGrid()"><label for="showGrid" style="font-size: 0.85em;">Mostrar grid</label></div>
                 </div>
             </div>
             <div class="area-trabajo">
                 <div class="toolbar-editor">
-                    <button class="tool-btn" onclick="zoomOut()">➖</button>
+                    <button class="tool-btn" onclick="zoomOut()" title="Alejar">−</button>
                     <span class="zoom-info" id="zoomInfo">100%</span>
-                    <button class="tool-btn" onclick="zoomIn()">➕</button>
-                    <button class="tool-btn" onclick="resetZoom()">⊡</button>
+                    <button class="tool-btn" onclick="zoomIn()" title="Acercar">+</button>
+                    <button class="tool-btn" onclick="resetZoom()" title="Ver todo">Ajustar</button>
                     <div class="separator"></div>
-                    <button class="tool-btn" id="btnMano" onclick="toggleModoMano()">✋ Mano</button>
+                    <button class="tool-btn" id="btnMano" onclick="toggleModoMano()">Mano</button>
                     <div class="separator"></div>
-                    <button class="tool-btn" onclick="cambiarTamanoArtboard()">📐 Tamaño</button>
-                    <button class="tool-btn" onclick="resetArtboard()">🔄 Reset</button>
-                    <button class="tool-btn" onclick="limpiarEditor()">🗑️</button>
+                    <button class="tool-btn" onclick="cambiarTamanoArtboard()">Tamaño</button>
+                    <button class="tool-btn" onclick="resetArtboard()">Reiniciar</button>
+                    <button class="tool-btn" onclick="limpiarEditor()">Vaciar</button>
                 </div>
                 <div class="canvas-container" id="canvasContainer">
                     <div class="canvas-wrapper" id="canvasWrapper">
@@ -869,17 +996,17 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                 </div>
             </div>
             <div class="panel-propiedades">
-                <h3>📏 Propiedades</h3>
+                <h3>Propiedades</h3>
                 <div id="propiedadesVacias" class="empty-state">
-                    <div class="icono">🖱️</div>
-                    <div style="font-size: 0.85em;">Seleccioná un elemento</div>
+                    <div class="icono"></div>
+                    <div style="font-size: 0.85em;">Tocá un elemento para ver sus medidas</div>
                 </div>
                 <div id="propiedadesElemento" style="display:none;">
                     <div class="info-elemento">
                         <div class="info-row"><span class="info-label">Nombre:</span><span class="info-value" id="propNombre">-</span></div>
                         <div class="info-row"><span class="info-label">Tipo:</span><span class="info-value" id="propTipo">-</span></div>
                     </div>
-                    <h3 style="margin-top: 15px;">📐 Posición y Tamaño</h3>
+                    <h3 style="margin-top: 15px;">Posición y tamaño</h3>
                     <div class="prop-row">
                         <div class="prop-field"><label>X (cm)</label><input type="number" id="propX" step="0.1" onchange="actualizarDesdePropiedades()"></div>
                         <div class="prop-field"><label>Y (cm)</label><input type="number" id="propY" step="0.1" onchange="actualizarDesdePropiedades()"></div>
@@ -888,9 +1015,9 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         <div class="prop-field"><label>Ancho (cm)</label><input type="number" id="propW" step="0.1" onchange="actualizarDesdePropiedades()"></div>
                         <div class="prop-field"><label>Alto (cm)</label><input type="number" id="propH" step="0.1" onchange="actualizarDesdePropiedades()"></div>
                     </div>
-                    <h3 style="margin-top: 15px;">⚡ Acciones</h3>
-                    <button class="btn-prop" onclick="duplicarElemento()">📋 Duplicar</button>
-                    <button class="btn-prop peligro" onclick="eliminarElemento()">🗑️ Eliminar</button>
+                    <h3 style="margin-top: 15px;">Acciones</h3>
+                    <button class="btn-prop" onclick="duplicarElemento()">Duplicar</button>
+                    <button class="btn-prop peligro" onclick="eliminarElemento()">Eliminar</button>
                 </div>
             </div>
         </div>
@@ -898,25 +1025,26 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
 
     <!-- TAB 6: FOIL/PVC/UV/PLOTTER -->
     <div class="tab-content" id="tab-foil">
+        <div class="tab-intro"><h2>Terminaciones</h2><p>Sumá <b>terminaciones sueltas</b> (PVC, foil, UV y troquel de plotter): agregá cada ítem y abajo ves el total de todo junto.</p></div>
         <div class="panel" style="max-width: 1200px; margin: 0 auto;">
             <div class="seccion">
-                <div class="seccion-titulo">✨ Calculadora de Terminaciones Especiales</div>
+                <div class="seccion-titulo">Terminaciones especiales</div>
                 
                 <!-- SECCIÓN PVC -->
                 <div class="foil-seccion">
-                    <h3>🟦 PVC <span style="font-size: 0.8em; color: #6b7280; font-weight: normal;">(Gs. 50/cm²)</span></h3>
+                    <h3>PVC <span style="font-size: 0.8em; color: #5d5755; font-weight: normal;">(Gs. 50/cm²)</span></h3>
                     <div class="grid-3">
-                        <div class="campo"><label>Ancho (cm):</label><input type="number" id="pvcAncho" value="10" step="0.1" min="0.1" oninput="actualizarPreviewPVC()"></div>
-                        <div class="campo"><label>Alto (cm):</label><input type="number" id="pvcAlto" value="10" step="0.1" min="0.1" oninput="actualizarPreviewPVC()"></div>
-                        <div class="campo"><label>Cantidad:</label><input type="number" id="pvcCantidad" value="1" min="1" oninput="actualizarPreviewPVC()"></div>
+                        <div class="campo"><label>Ancho (cm)</label><input type="number" id="pvcAncho" value="10" step="0.1" min="0.1" oninput="actualizarPreviewPVC()"></div>
+                        <div class="campo"><label>Alto (cm)</label><input type="number" id="pvcAlto" value="10" step="0.1" min="0.1" oninput="actualizarPreviewPVC()"></div>
+                        <div class="campo"><label>Cantidad</label><input type="number" id="pvcCantidad" value="1" min="1" oninput="actualizarPreviewPVC()"></div>
                     </div>
-                    <button class="btn-agregar" onclick="agregarItemPVC()">➕ Agregar PVC</button>
+                    <button class="btn-agregar" onclick="agregarItemPVC()">+ Agregar PVC</button>
                     <div id="pvcItemsList" style="margin-top: 15px;"></div>
                 </div>
 
                 <!-- SECCIÓN FOIL -->
                 <div class="foil-seccion">
-                    <h3>✨ Foil <span style="font-size: 0.8em; color: #6b7280; font-weight: normal;">(por área total)</span></h3>
+                    <h3>Foil <span style="font-size: 0.8em; color: #5d5755; font-weight: normal;">(por área total)</span></h3>
                     <div class="info-precio">
                         <strong>Reglas de cálculo:</strong><br>
                         • Área total &lt; 1.000 cm² → <strong>Foil Chico: Gs. 200/cm²</strong><br>
@@ -924,18 +1052,18 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         • <strong>Mínimo: Gs. 5.000</strong>
                     </div>
                     <div class="grid-3">
-                        <div class="campo"><label>Ancho (cm):</label><input type="number" id="foilAncho" value="5" step="0.1" min="0.1" oninput="actualizarPreviewFoil()"></div>
-                        <div class="campo"><label>Alto (cm):</label><input type="number" id="foilAlto" value="5" step="0.1" min="0.1" oninput="actualizarPreviewFoil()"></div>
-                        <div class="campo"><label>Cantidad:</label><input type="number" id="foilCantidad" value="1" min="1" oninput="actualizarPreviewFoil()"></div>
+                        <div class="campo"><label>Ancho (cm)</label><input type="number" id="foilAncho" value="5" step="0.1" min="0.1" oninput="actualizarPreviewFoil()"></div>
+                        <div class="campo"><label>Alto (cm)</label><input type="number" id="foilAlto" value="5" step="0.1" min="0.1" oninput="actualizarPreviewFoil()"></div>
+                        <div class="campo"><label>Cantidad</label><input type="number" id="foilCantidad" value="1" min="1" oninput="actualizarPreviewFoil()"></div>
                     </div>
-                    <button class="btn-agregar" onclick="agregarItemFoil()">➕ Agregar Foil</button>
+                    <button class="btn-agregar" onclick="agregarItemFoil()">+ Agregar foil</button>
                     <div id="foilItemsList" style="margin-top: 15px;"></div>
                 </div>
 
                 <!-- NUEVA SECCIÓN UV -->
-                <div class="foil-seccion" style="border-color: #7c3aed;">
-                    <h3 style="color: #7c3aed;">💜 UV Selectivo / Barniz <span style="font-size: 0.8em; color: #6b7280; font-weight: normal;">(por cm² o plancha)</span></h3>
-                    <div class="info-precio" style="background: #f5f3ff; border: 1px solid #ddd6fe;">
+                <div class="foil-seccion" style="border-color: #161414;">
+                    <h3 style="color: #161414;">UV selectivo / barniz <span style="font-size: 0.8em; color: #5d5755; font-weight: normal;">(por cm² o plancha)</span></h3>
+                    <div class="info-precio" style="background: #f6f1e7; border: 1px solid #d8cfc2;">
                         <strong>Opciones:</strong><br>
                         1. Por cm²: Gs. 60/cm² (Mínimo Gs. 10.000)<br>
                         2. Plancha Cerrada A3: Gs. 25.000 (Barniz) / Gs. 70.000 (Full UV)<br>
@@ -943,21 +1071,21 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                     <div class="grid-3">
                         <div class="campo">
-                            <label>Modo:</label>
+                            <label>Modo</label>
                             <select id="uvModo" onchange="toggleUvCampos()">
                                 <option value="area">Por Área (cm²)</option>
                                 <option value="plancha">Por Plancha Entera</option>
                             </select>
                         </div>
                         <div class="campo">
-                            <label>Tipo UV:</label>
+                            <label>Tipo UV</label>
                             <select id="uvTipo">
                                 <option value="barniz">Barniz UV (Gs. 60/cm² o 25k/plancha)</option>
                                 <option value="full">Full UV (Gs. 100/cm² o 70k/plancha)</option>
                             </select>
                         </div>
                          <div class="campo">
-                            <label>Sustrato:</label>
+                            <label>Sustrato</label>
                             <select id="uvSustrato">
                                 <option value="papel">Papel (Sin corte especial)</option>
                                 <option value="adhesivo">Adhesivo (Con corte medio/full)</option>
@@ -966,37 +1094,37 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                     </div>
                     
                     <div id="uvAreaFields" class="grid-2" style="margin-top: 10px;">
-                        <div class="campo"><label>Ancho Área UV (cm):</label><input type="number" id="uvAncho" value="10" step="0.1" min="0.1"></div>
-                        <div class="campo"><label>Alto Área UV (cm):</label><input type="number" id="uvAlto" value="10" step="0.1" min="0.1"></div>
+                        <div class="campo"><label>Ancho Área UV (cm)</label><input type="number" id="uvAncho" value="10" step="0.1" min="0.1"></div>
+                        <div class="campo"><label>Alto Área UV (cm)</label><input type="number" id="uvAlto" value="10" step="0.1" min="0.1"></div>
                     </div>
                      <div id="uvPlanchaField" class="campo" style="display:none; margin-top: 10px;">
-                        <label>Cantidad de Planchas:</label>
+                        <label>Cantidad de Planchas</label>
                         <input type="number" id="uvCantidadPlanchas" value="1" min="1">
                     </div>
 
                     <div class="campo">
-                        <label>Cantidad de piezas finales:</label>
+                        <label>Cantidad de piezas finales</label>
                         <input type="number" id="uvPiezas" value="1" min="1">
                     </div>
 
-                    <button class="btn-agregar" style="background: #7c3aed;" onclick="agregarItemUV()">➕ Agregar UV</button>
+                    <button class="btn-agregar" style="background: #161414;" onclick="agregarItemUV()">+ Agregar UV</button>
                     <div id="uvItemsList" style="margin-top: 15px;"></div>
                 </div>
 
                 <!-- SECCIÓN PLOTTER -->
                 <div class="foil-seccion">
-                    <h3>🔤 Troquel de Plotter (Palabras)</h3>
+                    <h3>Troquel de plotter <span>(palabras)</span></h3>
                     <div class="grid-3">
-                        <div class="campo"><label>Tipo:</label><select id="plotterPalabraTipo"><option value="A" data-precio="100">Troquel de Plotter A (Gs. 100/un)</option><option value="B" data-precio="500">Troquel de Plotter B (Gs. 500/un)</option></select></div>
-                        <div class="campo"><label>Cantidad de palabras:</label><input type="number" id="plotterPalabraCantidad" value="1" min="1" oninput="actualizarPreviewPlotterPalabra()"></div>
-                        <div class="campo"><label>Descripción:</label><input type="text" id="plotterPalabraDescripcion" placeholder="Ej: Nombres"></div>
+                        <div class="campo"><label>Tipo</label><select id="plotterPalabraTipo"><option value="A" data-precio="100">Troquel de Plotter A (Gs. 100/un)</option><option value="B" data-precio="500">Troquel de Plotter B (Gs. 500/un)</option></select></div>
+                        <div class="campo"><label>Cantidad de palabras</label><input type="number" id="plotterPalabraCantidad" value="1" min="1" oninput="actualizarPreviewPlotterPalabra()"></div>
+                        <div class="campo"><label>Descripción</label><input type="text" id="plotterPalabraDescripcion" placeholder="Ej: Nombres"></div>
                     </div>
-                    <button class="btn-agregar" onclick="agregarItemPlotterPalabra()">➕ Agregar Plotter Palabra</button>
+                    <button class="btn-agregar" onclick="agregarItemPlotterPalabra()">+ Agregar plotter</button>
                     <div id="plotterPalabraItemsList" style="margin-top: 15px;"></div>
                 </div>
 
                 <div class="gran-total-box">
-                    <div class="label">💵 GRAN TOTAL TERMINACIONES ESPECIALES</div>
+                    <div class="label">Total de terminaciones</div>
                     <div class="precio" id="granTotal">Gs. 0</div>
                     <div style="font-size: 0.9em; opacity: 0.9; margin-top: 8px;">
                         PVC: <strong id="granTotalPVC">Gs. 0</strong> | 
@@ -1005,28 +1133,30 @@ body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e8e8e8; padding
                         Plotter: <strong id="granTotalPlotter">Gs. 0</strong>
                     </div>
                 </div>
-                <button class="btn-accion" onclick="limpiarTodoFoil()" style="background: #6b7280; margin-top: 15px;">🗑️ Limpiar todos los items</button>
+                <button class="btn-accion" onclick="limpiarTodoFoil()" style="background: #5d5755; margin-top: 15px;">Borrar todos los ítems</button>
             </div>
         </div>
     </div>
 
     <!-- TAB 7: LISTA DE PRECIOS -->
     <div class="tab-content" id="tab-precios">
+        <div class="tab-intro"><h2>Lista de <em>precios</em></h2><p>Todos los precios del taller en un solo lugar. <b>Escribí</b> lo que buscás para filtrar.</p></div>
         <div class="precios-container">
             <div class="precios-header">
-                <h2>💰 Lista de Precios - Pepper Pre</h2>
+                <h2>Lista de precios</h2>
             </div>
             <div class="precios-buscador">
-                <input type="text" id="buscadorPrecios" placeholder="🔍 Buscar producto..." oninput="filtrarPrecios()">
+                <input type="text" id="buscadorPrecios" placeholder="Buscar: foil, adhesivo, laminado…" aria-label="Buscar producto" oninput="filtrarPrecios()">
             </div>
             <div class="no-resultados" id="noResultados">No se encontraron productos con ese nombre.</div>
             <div id="contenedorPrecios"></div>
         </div>
     </div>
+    <footer class="pie"><span>Pepper Pre · herramienta interna de Pepper Print</span><span>Los precios son de referencia: confirmalos antes de pasar el presupuesto.</span></footer>
 </div>
 
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 function formatearPYG(num) { return "Gs. " + Math.round(num).toLocaleString('es-PY'); }
 function cambiarTab(tabId, btn) { 
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('activo')); 
@@ -1147,7 +1277,7 @@ function renderizarImposicion(anchoCerrado, altoCerrado, pagsPorCara, usaDoblezV
             if (paginaCounter <= pagsPorCara) {
                 const div = document.createElement('div');
                 div.className = 'pagina-viz';
-                div.style.cssText = `position:absolute;width:${wPag}px;height:${hPag}px;left:${j*wPag}px;top:${i*hPag}px;border:1px dashed #3b82f6;background:rgba(59,130,246,0.08);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#1e3a8a;font-weight:600;`;
+                div.style.cssText = `position:absolute;width:${wPag}px;height:${hPag}px;left:${j*wPag}px;top:${i*hPag}px;border:1px dashed #cc2326;background:rgba(204,35,38,0.06);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#161414;font-weight:600;`;
                 div.textContent = `Pág ${paginaCounter}`;
                 viz.appendChild(div);
                 paginaCounter++;
@@ -1159,7 +1289,7 @@ function renderizarImposicion(anchoCerrado, altoCerrado, pagsPorCara, usaDoblezV
         for (let j = 1; j < cols; j++) {
             const linea = document.createElement('div');
             linea.className = 'linea-doblez-v';
-            linea.style.cssText = `position:absolute;top:0;bottom:0;width:3px;left:${j * wPag - 1.5}px;background:repeating-linear-gradient(to bottom, #ef4444 0px, #ef4444 6px, transparent 6px, transparent 12px);z-index:10;pointer-events:none;`;
+            linea.style.cssText = `position:absolute;top:0;bottom:0;width:3px;left:${j * wPag - 1.5}px;background:repeating-linear-gradient(to bottom, #b88a00 0px, #b88a00 6px, transparent 6px, transparent 12px);z-index:10;pointer-events:none;`;
             viz.appendChild(linea);
         }
     }
@@ -1168,7 +1298,7 @@ function renderizarImposicion(anchoCerrado, altoCerrado, pagsPorCara, usaDoblezV
         for (let i = 1; i < rows; i++) {
             const linea = document.createElement('div');
             linea.className = 'linea-corte-h';
-            linea.style.cssText = `position:absolute;left:0;right:0;height:3px;top:${i * hPag - 1.5}px;background:repeating-linear-gradient(to right, #6b7280 0px, #6b7280 6px, transparent 6px, transparent 12px);z-index:10;pointer-events:none;`;
+            linea.style.cssText = `position:absolute;left:0;right:0;height:3px;top:${i * hPag - 1.5}px;background:repeating-linear-gradient(to right, #5d5755 0px, #5d5755 6px, transparent 6px, transparent 12px);z-index:10;pointer-events:none;`;
             viz.appendChild(linea);
         }
     }
@@ -1299,7 +1429,7 @@ function calcularPlanchas() {
         document.getElementById('calcSobrantes').textContent = '0';
         document.getElementById('calcTotalUnidades').textContent = '0';
         document.getElementById('calcDesperdicio').textContent = '100%';
-        base.innerHTML = '<div style="padding: 40px; text-align: center; color: #ef4444;">⚠️ El diseño no entra en la plancha</div>';
+        base.innerHTML = '<div style="padding: 40px; text-align: center; color: #cc2326;">El diseño no entra en la plancha</div>';
         base.style.width = '330px'; base.style.height = '480px';
         return;
     } else { 
@@ -1316,7 +1446,7 @@ function calcularPlanchas() {
             for (let c = 0; c < renderCols; c++) {
                 if (contador >= mejorTotal) break;
                 const div = document.createElement('div');
-                div.style.cssText = `position:absolute;width:${itemW}px;height:${itemH}px;left:${c*itemW}px;top:${r*itemH}px;border:1px dashed #3b82f6;background:rgba(59,130,246,0.08);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#1e3a8a;font-weight:600;`;
+                div.style.cssText = `position:absolute;width:${itemW}px;height:${itemH}px;left:${c*itemW}px;top:${r*itemH}px;border:1px dashed #cc2326;background:rgba(204,35,38,0.06);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#161414;font-weight:600;`;
                 div.textContent = `${dAncho.toFixed(1)}×${dAlto.toFixed(1)}`;
                 base.appendChild(div);
                 contador++;
@@ -1355,27 +1485,27 @@ function calcularPlanchas() {
     if (usaCintaPlancha) {
         costoCintaPlancha = planchasTotales * precioCintaPlancha;
         document.getElementById('calcRowCintaPlancha').style.display = 'flex';
-        document.getElementById('calcCostoCintaPlancha').innerHTML = `${formatearPYG(costoCintaPlancha)} <small style="color: #6b7280;">(${planchasTotales} planchas)</small>`;
+        document.getElementById('calcCostoCintaPlancha').innerHTML = `${formatearPYG(costoCintaPlancha)} <small style="color: #5d5755;">(${planchasTotales} planchas)</small>`;
     } else { document.getElementById('calcRowCintaPlancha').style.display = 'none'; }
     
     let costoCintaUnidad = 0;
     if (usaCintaUnidad) {
         costoCintaUnidad = totalUnidades * precioCintaUnidad;
         document.getElementById('calcRowCintaUnidad').style.display = 'flex';
-        document.getElementById('calcCostoCintaUnidad').innerHTML = `${formatearPYG(costoCintaUnidad)} <small style="color: #6b7280;">(${totalUnidades} un.)</small>`;
+        document.getElementById('calcCostoCintaUnidad').innerHTML = `${formatearPYG(costoCintaUnidad)} <small style="color: #5d5755;">(${totalUnidades} un.)</small>`;
     } else { document.getElementById('calcRowCintaUnidad').style.display = 'none'; }
     
     let costoCortePuntas = 0;
     if (usaCortePuntas) {
         costoCortePuntas = cantidad * 500;
         document.getElementById('calcRowCortePuntas').style.display = 'flex';
-        document.getElementById('calcCostoCortePuntas').innerHTML = `${formatearPYG(costoCortePuntas)} <small style="color: #6b7280;">(${cantidad} unidades × Gs. 500)</small>`;
+        document.getElementById('calcCostoCortePuntas').innerHTML = `${formatearPYG(costoCortePuntas)} <small style="color: #5d5755;">(${cantidad} unidades × Gs. 500)</small>`;
     } else { document.getElementById('calcRowCortePuntas').style.display = 'none'; }
     
     let costoDoblezTotal = 0;
     if (cantDoblez > 0) {
         costoDoblezTotal = planchasTotales * cantDoblez * 1000;
-        document.getElementById('calcCostoDoblez').innerHTML = `${formatearPYG(costoDoblezTotal)} <small style="color: #6b7280;">(${planchasTotales} planchas × ${cantDoblez} dobleces)</small>`;
+        document.getElementById('calcCostoDoblez').innerHTML = `${formatearPYG(costoDoblezTotal)} <small style="color: #5d5755;">(${planchasTotales} planchas × ${cantDoblez} dobleces)</small>`;
     } else { document.getElementById('calcRowDoblez').style.display = 'none'; }
     
     let costoTroquel = 0;
@@ -1383,8 +1513,8 @@ function calcularPlanchas() {
         costoTroquel = totalUnidades * precioTroquel;
         document.getElementById('calcRowTroquel').style.display = 'flex';
         const troquelNombre = document.getElementById('calcTroquel').options[document.getElementById('calcTroquel').selectedIndex].text;
-        document.getElementById('calcRowTroquel').querySelector('.label').textContent = `🎯 ${troquelNombre.split('(')[0]}:`;
-        document.getElementById('calcCostoTroquel').innerHTML = `${formatearPYG(costoTroquel)} <small style="color: #6b7280;">(${totalUnidades} un.)</small>`;
+        document.getElementById('calcRowTroquel').querySelector('.label').textContent = `${troquelNombre.split('(')[0].trim()}`;
+        document.getElementById('calcCostoTroquel').innerHTML = `${formatearPYG(costoTroquel)} <small style="color: #5d5755;">(${totalUnidades} un.)</small>`;
     } else { document.getElementById('calcRowTroquel').style.display = 'none'; }
     
     const costoTotal = costoImpresionFrente + costoImpresionDorso + costoCorte + costoLaminado + costoCintaPlancha + costoCintaUnidad + costoCortePuntas + costoDoblezTotal + costoTroquel;
@@ -1486,7 +1616,7 @@ function renderizarCuerposAdicionales() {
     const container = document.getElementById('estCuerposContainer');
     container.innerHTML = '';
     if (estampaState.cuerposAdicionales.length === 0) {
-        container.innerHTML = '<div style="text-align: center; padding: 20px; color: #9ca3af; font-size: 0.9em; border: 2px dashed #e5e7eb; border-radius: 6px;">No hay cuerpos adicionales. El cuerpo base funciona solo.</div>';
+        container.innerHTML = '<div class="vacio">Sin cuerpos adicionales: se cotiza solo el cuerpo base. Tocá «+ Agregar cuerpo» si lleva más capas.</div>';
         return;
     }
     estampaState.cuerposAdicionales.forEach((cuerpo, index) => {
@@ -1496,10 +1626,10 @@ function renderizarCuerposAdicionales() {
         let unionOptions = UNIONES.map(u => `<option value="${u.value}" ${cuerpo.union === u.value ? 'selected' : ''}>${u.label} (Gs. ${u.precio})</option>`).join('');
         div.innerHTML = `
             <div class="cuerpo-titulo">
-                <span>📄 Cuerpo ${index + 1}</span>
+                <span>Cuerpo ${index + 1}</span>
                 <div class="cuerpo-acciones-top">
-                    <label style="display:flex;align-items:center;gap:8px;font-size:0.85em;color:#6b7280;"><input type="checkbox" ${cuerpo.habilitado ? 'checked' : ''} onchange="toggleCuerpoAdicional(${cuerpo.id})">${cuerpo.habilitado ? '✅ Activo' : '⏸️ Inactivo'}</label>
-                    <button class="cuerpo-btn-small eliminar" onclick="eliminarCuerpoAdicional(${cuerpo.id})">🗑️</button>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:0.85em;color:#5d5755;"><input type="checkbox" ${cuerpo.habilitado ? 'checked' : ''} onchange="toggleCuerpoAdicional(${cuerpo.id})">${cuerpo.habilitado ? 'Activo' : 'Inactivo'}</label>
+                    <button class="cuerpo-btn-small eliminar" onclick="eliminarCuerpoAdicional(${cuerpo.id})">Quitar</button>
                 </div>
             </div>
             <div class="grid-2">
@@ -1516,7 +1646,7 @@ function renderizarCuerposAdicionales() {
                 <div class="campo"><label>Corte:</label><select onchange="actualizarCuerpoAdicional(${cuerpo.id}, 'tipoCorte', this.value)" ${!cuerpo.habilitado ? 'disabled' : ''}><option value="0" ${cuerpo.tipoCorte === '0' ? 'selected' : ''}>Sin corte</option><option value="1000" ${cuerpo.tipoCorte === '1000' ? 'selected' : ''}>Corte Recto A (Gs. 1.000/plancha)</option><option value="2500" ${cuerpo.tipoCorte === '2500' ? 'selected' : ''}>Corte Recto B (Gs. 2.500/plancha)</option><option value="5500" ${cuerpo.tipoCorte === '5500' ? 'selected' : ''}>Corte Recto C (Gs. 5.500/plancha)</option><option value="10000" ${cuerpo.tipoCorte === '10000' ? 'selected' : ''}>Corte D (Gs. 10.000/plancha)</option></select></div>
                 <div class="campo" style="display: flex; align-items: flex-end;">
                     <div class="foil-toggle-row" style="width: 100%; margin-top: 0;">
-                        <label style="margin: 0;"><input type="checkbox" ${cuerpo.tieneFoil ? 'checked' : ''} onchange="actualizarCuerpoAdicional(${cuerpo.id}, 'tieneFoil', this.checked)" ${!cuerpo.habilitado ? 'disabled' : ''}><span>✨ Aplicar Foil</span></label>
+                        <label style="margin: 0;"><input type="checkbox" ${cuerpo.tieneFoil ? 'checked' : ''} onchange="actualizarCuerpoAdicional(${cuerpo.id}, 'tieneFoil', this.checked)" ${!cuerpo.habilitado ? 'disabled' : ''}><span>Lleva foil</span></label>
                     </div>
                 </div>
             </div>
@@ -1571,13 +1701,13 @@ function calcularEstampas() {
     const baseViz = document.getElementById('estPlanchaBase');
     
     if (totalPlanchasReales === 0 || estampasPorPlanchaBase === 0) {
-        baseViz.innerHTML = '<div style="padding: 40px; text-align: center; color: #ef4444; font-size: 0.9em;">⚠️ El cuerpo base es más grande que la plancha 33×48</div>';
+        baseViz.innerHTML = '<div style="padding: 40px; text-align: center; color: #cc2326; font-size: 0.9em;">El cuerpo base es más grande que la plancha 33×48</div>';
         baseViz.style.width = '330px'; baseViz.style.height = '480px';
         document.getElementById('estEstampasPorPlancha').textContent = '0';
         document.getElementById('estPlanchasTotales').textContent = '0';
         document.getElementById('estDesperdicio').textContent = '100%';
         document.getElementById('estCuerposActivos').textContent = '1';
-        document.getElementById('estDesgloseCostos').innerHTML = '<div style="text-align: center; color: #ef4444; padding: 20px;">⚠️ Ajustá las dimensiones del cuerpo base</div>';
+        document.getElementById('estDesgloseCostos').innerHTML = '<div style="text-align: center; color: #cc2326; padding: 20px;">Ajustá las dimensiones del cuerpo base</div>';
         document.getElementById('estPrecioTotal').textContent = 'Gs. 0';
         document.getElementById('estPrecioUnitario').textContent = 'Gs. 0';
         return;
@@ -1585,7 +1715,7 @@ function calcularEstampas() {
     
     // Actualizar Stats Visuales
     document.getElementById('estEstampasPorPlancha').textContent = estampasPorPlanchaBase; // Mostramos densidad del base como referencia principal
-    document.getElementById('estPlanchasTotales').textContent = totalPlanchasReales; // ✅ AHORA SUMA TODAS LAS CAPAS
+    document.getElementById('estPlanchasTotales').textContent = totalPlanchasReales; // AHORA SUMA TODAS LAS CAPAS
     document.getElementById('estCuerposActivos').textContent = cuerposActivos.length + 1;
     
     // Desperdicio basado en el cuerpo base (referencia principal)
@@ -1605,7 +1735,7 @@ function calcularEstampas() {
     const cols = Math.floor(pAncho / dAnchoBase);
     const rows = Math.floor(pAlto / dAltoBase);
     
-    const coloresCapas = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+    const coloresCapas = ['#cc2326', '#161414', '#b88a00', '#2b7a78', '#7a4fa3', '#e0559a'];
     
     let contador = 0;
     for (let r = 0; r < rows; r++) {
@@ -1615,7 +1745,7 @@ function calcularEstampas() {
             const cellY = r * itemH;
             
             const baseDiv = document.createElement('div');
-            baseDiv.style.cssText = `position:absolute;width:${itemW}px;height:${itemH}px;left:${cellX}px;top:${cellY}px;border:${formaBase === 'circ' ? '2px solid #3b82f6' : '1px dashed #3b82f6'};border-radius:${formaBase === 'circ' ? '50%' : '0'};background:rgba(59,130,246,0.08);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#1e3a8a;font-weight:600;`;
+            baseDiv.style.cssText = `position:absolute;width:${itemW}px;height:${itemH}px;left:${cellX}px;top:${cellY}px;border:${formaBase === 'circ' ? '2px solid #cc2326' : '1px dashed #cc2326'};border-radius:${formaBase === 'circ' ? '50%' : '0'};background:rgba(204,35,38,0.06);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#161414;font-weight:600;`;
             baseDiv.textContent = `${dAnchoBase}×${dAltoBase}`;
             baseViz.appendChild(baseDiv);
             
@@ -1639,29 +1769,29 @@ function calcularEstampas() {
     // 1. Costo Cuerpo Base
     const matBase = MATERIALES_ESTAMPA.find(m => m.value === String(precioMaterialBase));
     const costoMaterialBase = planchasBase * precioMaterialBase;
-    html += `<div class="desglose-row"><span class="label" style="color: #1e3a8a; font-weight: 600;">🎯 Cuerpo Base (${matBase ? matBase.label : 'Material'}):</span><span class="valor">${formatearPYG(costoMaterialBase)} <small style="color: #6b7280;">(${planchasBase} planchas)</small></span></div>`;
+    html += `<div class="desglose-row"><span class="label" style="color: #161414; font-weight: 600;">Cuerpo Base (${matBase ? matBase.label : 'Material'}):</span><span class="valor">${formatearPYG(costoMaterialBase)} <small style="color: #5d5755;">(${planchasBase} planchas)</small></span></div>`;
     costoTotal += costoMaterialBase;
     
     if (usaDobleImpresion) {
         const costoDoble = planchasBase * 7000;
-        html += `<div class="desglose-row"><span class="label">🔄 Doble Impresión (Dorso Base):</span><span class="valor">${formatearPYG(costoDoble)}</span></div>`;
+        html += `<div class="desglose-row"><span class="label">Doble Impresión (Dorso Base):</span><span class="valor">${formatearPYG(costoDoble)}</span></div>`;
         costoTotal += costoDoble;
     }
     if (precioCorteBase > 0) {
         const costoCorte = planchasBase * precioCorteBase;
         const corteSelect = document.getElementById('estBaseCorte');
         const corteNombre = corteSelect.options[corteSelect.selectedIndex].text;
-        html += `<div class="desglose-row"><span class="label">✂️ ${corteNombre} (Base):</span><span class="valor">${formatearPYG(costoCorte)}</span></div>`;
+        html += `<div class="desglose-row"><span class="label">${corteNombre} (Base):</span><span class="valor">${formatearPYG(costoCorte)}</span></div>`;
         costoTotal += costoCorte;
     }
     if (usaPuntas) {
         const costoPuntas = cantidad * 500;
-        html += `<div class="desglose-row"><span class="label">✂️ Puntas redondeadas (todas las capas):</span><span class="valor">${formatearPYG(costoPuntas)}</span></div>`;
+        html += `<div class="desglose-row"><span class="label">Puntas redondeadas (todas las capas):</span><span class="valor">${formatearPYG(costoPuntas)}</span></div>`;
         costoTotal += costoPuntas;
     }
     if (precioTroquelBase > 0) {
         const costoTroquelBase = cantidad * precioTroquelBase;
-        html += `<div class="desglose-row"><span class="label">🎯 Troquel Base:</span><span class="valor">${formatearPYG(costoTroquelBase)}</span></div>`;
+        html += `<div class="desglose-row"><span class="label">Troquel Base:</span><span class="valor">${formatearPYG(costoTroquelBase)}</span></div>`;
         costoTotal += costoTroquelBase;
     }
     if (usaFoilBase) {
@@ -1671,17 +1801,17 @@ function calcularEstampas() {
         let precioFoilCm2 = areaFoilBaseTotal >= UMBRAL_FOIL ? PRECIO_FOIL_GRANDE : PRECIO_FOIL_CHICO;
         let costoFoilBase = areaFoilBaseTotal * precioFoilCm2;
         if (costoFoilBase < MINIMO_FOIL) costoFoilBase = MINIMO_FOIL;
-        html += `<div class="desglose-row sub-total"><span class="label">✨ Foil Base (${areaFoilBaseTotal.toFixed(2)} cm²):</span><span class="valor">${formatearPYG(costoFoilBase)}</span></div>`;
+        html += `<div class="desglose-row sub-total"><span class="label">Foil Base (${areaFoilBaseTotal.toFixed(2)} cm²):</span><span class="valor">${formatearPYG(costoFoilBase)}</span></div>`;
         costoTotal += costoFoilBase;
     }
     if (usaOjal) {
         const costoOjal = cantidad * 800;
-        html += `<div class="desglose-row"><span class="label">⭕ Ojal:</span><span class="valor">${formatearPYG(costoOjal)}</span></div>`;
+        html += `<div class="desglose-row"><span class="label">Ojal:</span><span class="valor">${formatearPYG(costoOjal)}</span></div>`;
         costoTotal += costoOjal;
     }
     if (usaPerforado) {
         const costoPerf = cantidad * 100;
-        html += `<div class="desglose-row"><span class="label">🕳️ Perforado:</span><span class="valor">${formatearPYG(costoPerf)}</span></div>`;
+        html += `<div class="desglose-row"><span class="label">Perforado:</span><span class="valor">${formatearPYG(costoPerf)}</span></div>`;
         costoTotal += costoPerf;
     }
     
@@ -1696,7 +1826,7 @@ function calcularEstampas() {
         const planchasParaEsteCuerpo = estampasPorPlanchaCuerpo > 0 ? Math.ceil(cantidad / estampasPorPlanchaCuerpo) : 0;
         
         const costoMatCuerpo = planchasParaEsteCuerpo * precioMat;
-        html += `<div class="desglose-row"><span class="label" style="color: ${coloresCapas[(idx+1) % coloresCapas.length]}; font-weight: 600;">📄 Cuerpo ${idx+1} (${nombreMat}):</span><span class="valor">${formatearPYG(costoMatCuerpo)} <small style="color: #6b7280;">(${planchasParaEsteCuerpo} planchas)</small></span></div>`;
+        html += `<div class="desglose-row"><span class="label" style="color: ${coloresCapas[(idx+1) % coloresCapas.length]}; font-weight: 600;">Cuerpo ${idx+1} (${nombreMat}):</span><span class="valor">${formatearPYG(costoMatCuerpo)} <small style="color: #5d5755;">(${planchasParaEsteCuerpo} planchas)</small></span></div>`;
         costoTotal += costoMatCuerpo;
         
         const precioCorteCuerpo = parseInt(cuerpo.tipoCorte) || 0;
@@ -1704,7 +1834,7 @@ function calcularEstampas() {
             const costoCorteCuerpo = planchasParaEsteCuerpo * precioCorteCuerpo;
             const corteLabels = { '1000': 'Corte Recto A', '2500': 'Corte Recto B', '5500': 'Corte Recto C', '10000': 'Corte D' };
             const corteNombre = corteLabels[cuerpo.tipoCorte] || 'Corte';
-            html += `<div class="desglose-row"><span class="label">✂️ Corte Cuerpo ${idx+1} (${corteNombre}):</span><span class="valor">${formatearPYG(costoCorteCuerpo)}</span></div>`;
+            html += `<div class="desglose-row"><span class="label">Corte Cuerpo ${idx+1} (${corteNombre}):</span><span class="valor">${formatearPYG(costoCorteCuerpo)}</span></div>`;
             costoTotal += costoCorteCuerpo;
         }
         
@@ -1712,14 +1842,14 @@ function calcularEstampas() {
             const union = UNIONES.find(u => u.value === cuerpo.union);
             if (union) {
                 const costoUnion = cantidad * union.precio;
-                html += `<div class="desglose-row"><span class="label">🔗 Unión Cuerpo ${idx+1}:</span><span class="valor">${formatearPYG(costoUnion)}</span></div>`;
+                html += `<div class="desglose-row"><span class="label">Unión Cuerpo ${idx+1}:</span><span class="valor">${formatearPYG(costoUnion)}</span></div>`;
                 costoTotal += costoUnion;
             }
         }
         const precioTroquelCuerpo = parseInt(cuerpo.tipoTroquel) || 0;
         if (precioTroquelCuerpo > 0) {
             const costoTroquelCuerpo = cantidad * precioTroquelCuerpo;
-            html += `<div class="desglose-row"><span class="label">🎯 Troquel Cuerpo ${idx+1}:</span><span class="valor">${formatearPYG(costoTroquelCuerpo)}</span></div>`;
+            html += `<div class="desglose-row"><span class="label">Troquel Cuerpo ${idx+1}:</span><span class="valor">${formatearPYG(costoTroquelCuerpo)}</span></div>`;
             costoTotal += costoTroquelCuerpo;
         }
         if (cuerpo.tieneFoil) {
@@ -1729,7 +1859,7 @@ function calcularEstampas() {
             let precioFoilCm2 = areaFoilTotal >= UMBRAL_FOIL ? PRECIO_FOIL_GRANDE : PRECIO_FOIL_CHICO;
             let costoFoil = areaFoilTotal * precioFoilCm2;
             if (costoFoil < MINIMO_FOIL) costoFoil = MINIMO_FOIL;
-            html += `<div class="desglose-row sub-total"><span class="label">✨ Foil Cuerpo ${idx+1}:</span><span class="valor">${formatearPYG(costoFoil)}</span></div>`;
+            html += `<div class="desglose-row sub-total"><span class="label">Foil Cuerpo ${idx+1}:</span><span class="valor">${formatearPYG(costoFoil)}</span></div>`;
             costoTotal += costoFoil;
         }
     });
@@ -1737,8 +1867,8 @@ function calcularEstampas() {
     const utilidad = costoTotal * (margen / 100);
     const precioTotal = costoTotal + utilidad;
     const precioUnitario = precioTotal / cantidad;
-    html += `<div class="desglose-row total"><span class="label">🏭 COSTO TOTAL:</span><span class="valor">${formatearPYG(costoTotal)}</span></div>`;
-    html += `<div class="desglose-row"><span class="label">📈 Utilidad (${margen}%):</span><span class="valor">${formatearPYG(utilidad)}</span></div>`;
+    html += `<div class="desglose-row total"><span class="label">Costo total</span><span class="valor">${formatearPYG(costoTotal)}</span></div>`;
+    html += `<div class="desglose-row"><span class="label">Ganancia (${margen}%)</span><span class="valor">${formatearPYG(utilidad)}</span></div>`;
     document.getElementById('estDesgloseCostos').innerHTML = html;
     document.getElementById('estPrecioTotal').textContent = formatearPYG(precioTotal);
     document.getElementById('estPrecioUnitario').textContent = formatearPYG(precioUnitario);
@@ -1753,7 +1883,7 @@ function renderizarFoilsAddons() {
     const lista = document.getElementById('listaFoilsAddons');
     lista.innerHTML = '';
     if (foilsAddons.length === 0) {
-        lista.innerHTML = '<div style="font-size: 0.8em; color: #9ca3af; text-align: center;">Sin foils adicionales</div>';
+        lista.innerHTML = '<div class="vacio">Todavía no agregaste zonas de foil</div>';
         return;
     }
     foilsAddons.forEach((foil, idx) => {
@@ -1763,7 +1893,7 @@ function renderizarFoilsAddons() {
             <div class="foil-item-info">
                 <div class="nombre">Foil Extra ${idx + 1}: ${foil.a}x${foil.h} cm (${foil.forma === 'circ' ? 'Circ' : 'Rect'})</div>
             </div>
-            <button class="btn-eliminar-item" onclick="eliminarFoilAddon(${idx})">🗑️</button>
+            <button class="btn-eliminar-item" onclick="eliminarFoilAddon(${idx})" aria-label="Quitar">×</button>
         `;
         lista.appendChild(div);
     });
@@ -1820,7 +1950,7 @@ function calcularImpresionFoil() {
             document.getElementById('ifPlanchasTotales').textContent = '0';
             document.getElementById('ifTotalImpresiones').textContent = '0';
             document.getElementById('ifAreaFoilTotal').textContent = '0 cm²';
-            document.getElementById('ifDesgloseCostos').innerHTML = '<div style="text-align:center;color:#ef4444;padding:20px;">⚠️ Ingresá medidas válidas</div>';
+            document.getElementById('ifDesgloseCostos').innerHTML = '<div style="text-align:center;color:#cc2326;padding:20px;">Ingresá medidas válidas</div>';
             document.getElementById('ifPrecioTotal').textContent = 'Gs. 0';
             document.getElementById('ifPrecioUnitario').textContent = 'Gs. 0';
             return;
@@ -1832,7 +1962,7 @@ function calcularImpresionFoil() {
         
         if (diseñosPorPlancha === 0) {
             alerta.style.display = 'block';
-            base.innerHTML = '<div style="padding: 40px; text-align: center; color: #ef4444;">⚠️ El diseño es más grande que la plancha</div>';
+            base.innerHTML = '<div style="padding: 40px; text-align: center; color: #cc2326;">El diseño es más grande que la plancha</div>';
             document.getElementById('ifDisenosPorPlancha').textContent = '0';
             document.getElementById('ifPlanchasTotales').textContent = '0';
             document.getElementById('ifTotalImpresiones').textContent = '0';
@@ -1880,7 +2010,7 @@ function calcularImpresionFoil() {
             for (let c = 0; c < cols; c++) {
                 if (contador >= diseñosPorPlancha) break;
                 const div = document.createElement('div');
-                div.style.cssText = `position:absolute;width:${itemW}px;height:${itemH}px;left:${c*itemW}px;top:${r*itemH}px;border:${formaDiseno === 'circ' ? '2px dashed #3b82f6' : '1px dashed #3b82f6'};border-radius:${formaDiseno === 'circ' ? '50%' : '0'};background:rgba(59,130,246,0.08);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#1e3a8a;font-weight:600;`;
+                div.style.cssText = `position:absolute;width:${itemW}px;height:${itemH}px;left:${c*itemW}px;top:${r*itemH}px;border:${formaDiseno === 'circ' ? '2px dashed #cc2326' : '1px dashed #cc2326'};border-radius:${formaDiseno === 'circ' ? '50%' : '0'};background:rgba(204,35,38,0.06);display:flex;align-items:center;justify-content:center;font-size:0.7em;color:#161414;font-weight:600;`;
                 div.textContent = `${disenoAncho}×${disenoAlto}`;
                 base.appendChild(div);
                 
@@ -1889,7 +2019,7 @@ function calcularImpresionFoil() {
                     const foilH = f.h * escala;
                     const foilDiv = document.createElement('div');
                     const offset = (idx * 5); 
-                    foilDiv.style.cssText = `position:absolute;width:${foilW}px;height:${foilH}px;left:${c*itemW + (itemW-foilW)/2 + offset}px;top:${r*itemH + (itemH-foilH)/2 + offset}px;background:rgba(251,191,36,0.4);border:2px solid #f59e0b;border-radius:${f.forma === 'circ' ? '50%' : '0'};z-index:${10+idx};`;
+                    foilDiv.style.cssText = `position:absolute;width:${foilW}px;height:${foilH}px;left:${c*itemW + (itemW-foilW)/2 + offset}px;top:${r*itemH + (itemH-foilH)/2 + offset}px;background:rgba(255,237,0,0.55);border:2px solid #b88a00;border-radius:${f.forma === 'circ' ? '50%' : '0'};z-index:${10+idx};`;
                     base.appendChild(foilDiv);
                 });
                 
@@ -1900,21 +2030,21 @@ function calcularImpresionFoil() {
         let html = ''; let costoTotal = 0;
         if (pasadas === 2) {
             const c1 = planchasTotales * precioImpresion; const c2 = planchasTotales * precioImpresion;
-            html += `<div class="desglose-row"><span class="label">🎨 Impresión 1ª pasada:</span><span class="valor">${formatearPYG(c1)}</span></div>`;
-            html += `<div class="desglose-row"><span class="label">🎨 Impresión 2ª pasada:</span><span class="valor">${formatearPYG(c2)}</span></div>`;
+            html += `<div class="desglose-row"><span class="label">Impresión 1ª pasada:</span><span class="valor">${formatearPYG(c1)}</span></div>`;
+            html += `<div class="desglose-row"><span class="label">Impresión 2ª pasada:</span><span class="valor">${formatearPYG(c2)}</span></div>`;
             costoTotal += c1 + c2;
         } else {
             const c = planchasTotales * precioImpresion;
-            html += `<div class="desglose-row"><span class="label">🎨 Impresión (1 pasada):</span><span class="valor">${formatearPYG(c)}</span></div>`;
+            html += `<div class="desglose-row"><span class="label">Impresión (1 pasada):</span><span class="valor">${formatearPYG(c)}</span></div>`;
             costoTotal += c;
         }
         if (conLaminado) {
             const cLam = planchasTotales * 3000;
-            html += `<div class="desglose-row"><span class="label">✨ Laminado entre pasadas:</span><span class="valor">${formatearPYG(cLam)}</span></div>`;
+            html += `<div class="desglose-row"><span class="label">Laminado entre pasadas:</span><span class="valor">${formatearPYG(cLam)}</span></div>`;
             costoTotal += cLam;
         }
         if (areaFoilTotal > 0) {
-             html += `<div class="desglose-row"><span class="label">✨ Foil (${areaFoilTotal.toFixed(2)} cm² × ${formatearPYG(precioFoilCm2)}):</span><span class="valor">${formatearPYG(costoFoil)}</span></div>`;
+             html += `<div class="desglose-row"><span class="label">Foil (${areaFoilTotal.toFixed(2)} cm² × ${formatearPYG(precioFoilCm2)}):</span><span class="valor">${formatearPYG(costoFoil)}</span></div>`;
              costoTotal += costoFoil;
         }
         if (precioCorte > 0) {
@@ -1924,14 +2054,14 @@ function calcularImpresionFoil() {
             let costoCorte, detalleCorte;
             if (esTroquelCircular) { costoCorte = totalDisenos * precioCorte; detalleCorte = `${totalDisenos} círculos`; }
             else { costoCorte = planchasTotales * precioCorte; detalleCorte = `${planchasTotales} planchas`; }
-            html += `<div class="desglose-row"><span class="label">✂️ ${corteNombre}:</span><span class="valor">${formatearPYG(costoCorte)} <small style="color: #6b7280;">(${detalleCorte})</small></span></div>`;
+            html += `<div class="desglose-row"><span class="label">${corteNombre}:</span><span class="valor">${formatearPYG(costoCorte)} <small style="color: #5d5755;">(${detalleCorte})</small></span></div>`;
             costoTotal += costoCorte;
         }
         const utilidad = costoTotal * (margen / 100);
         const precioTotal = costoTotal + utilidad;
         const precioUnitario = precioTotal / cantidad;
-        html += `<div class="desglose-row total"><span class="label">🏭 COSTO TOTAL:</span><span class="valor">${formatearPYG(costoTotal)}</span></div>`;
-        html += `<div class="desglose-row"><span class="label">📈 Utilidad:</span><span class="valor">${formatearPYG(utilidad)}</span></div>`;
+        html += `<div class="desglose-row total"><span class="label">Costo total</span><span class="valor">${formatearPYG(costoTotal)}</span></div>`;
+        html += `<div class="desglose-row"><span class="label">Ganancia</span><span class="valor">${formatearPYG(utilidad)}</span></div>`;
         document.getElementById('ifDesgloseCostos').innerHTML = html;
         document.getElementById('ifPrecioTotal').textContent = formatearPYG(precioTotal);
         document.getElementById('ifPrecioUnitario').textContent = formatearPYG(precioUnitario);
@@ -2249,7 +2379,7 @@ function actualizarListaCapas() {
     const lista = document.getElementById('listaCapas'); 
     if (!lista) return;
     if (editorState.elementos.length === 0) { 
-        lista.innerHTML = '<div class="empty-state"><div class="icono">🖼️</div><div style="font-size: 0.85em;">No hay elementos</div></div>'; 
+        lista.innerHTML = '<div class="empty-state"><div class="icono"></div><div>Todavía no subiste nada</div></div>'; 
         return; 
     } 
     lista.innerHTML = ''; 
@@ -2257,7 +2387,7 @@ function actualizarListaCapas() {
         const item = document.createElement('div'); 
         item.className = 'capa-item' + (editorState.seleccionado === el.id ? ' seleccionado' : ''); 
         item.onclick = () => seleccionarElemento(el.id); 
-        item.innerHTML = `<div class="capa-thumb">${el.tipo.startsWith('AI') || el.tipo === 'PDF' ? '📄' : '🖼️'}</div><div class="capa-nombre" title="${el.nombre}">${el.nombre}</div><div class="capa-acciones"><button class="capa-btn" onclick="event.stopPropagation(); eliminarElementoId(${el.id})">🗑️</button></div>`; 
+        item.innerHTML = `<div class="capa-thumb">${el.tipo.startsWith('AI') ? 'AI' : el.tipo === 'PDF' ? 'PDF' : 'IMG'}</div><div class="capa-nombre" title="${el.nombre}">${el.nombre}</div><div class="capa-acciones"><button class="capa-btn" onclick="event.stopPropagation(); eliminarElementoId(${el.id})" aria-label="Quitar">×</button></div>`; 
         lista.appendChild(item); 
     }); 
 }
@@ -2351,7 +2481,7 @@ function renderizarPVC() {
         total += item.total; 
         const div = document.createElement('div'); 
         div.className = 'foil-item'; 
-        div.innerHTML = `<div class="foil-item-info"><div class="nombre">PVC ${item.a}×${item.h} cm</div><div class="detalle">${item.c} un</div></div><div class="foil-item-total">${formatearPYG(item.total)}</div><button class="btn-eliminar-item" onclick="eliminarPVC(${item.id})">🗑️</button>`; 
+        div.innerHTML = `<div class="foil-item-info"><div class="nombre">PVC ${item.a}×${item.h} cm</div><div class="detalle">${item.c} un</div></div><div class="foil-item-total">${formatearPYG(item.total)}</div><button class="btn-eliminar-item" onclick="eliminarPVC(${item.id})"></button>`; 
         lista.appendChild(div); 
     }); 
     actualizarGranTotalTerminaciones();
@@ -2378,7 +2508,7 @@ function renderizarFoil() {
     foilItems.forEach(item => { 
         const div = document.createElement('div'); 
         div.className = 'foil-item'; 
-        div.innerHTML = `<div class="foil-item-info"><div class="nombre">Foil ${item.a}×${item.h} cm</div><div class="detalle">${item.c} un</div></div><div class="foil-item-total">${formatearPYG(item.a*item.h*item.c*precioCm2)}</div><button class="btn-eliminar-item" onclick="eliminarFoil(${item.id})">🗑️</button>`; 
+        div.innerHTML = `<div class="foil-item-info"><div class="nombre">Foil ${item.a}×${item.h} cm</div><div class="detalle">${item.c} un</div></div><div class="foil-item-total">${formatearPYG(item.a*item.h*item.c*precioCm2)}</div><button class="btn-eliminar-item" onclick="eliminarFoil(${item.id})"></button>`; 
         lista.appendChild(div); 
     }); 
     actualizarGranTotalTerminaciones();
@@ -2433,7 +2563,7 @@ function renderizarUV() {
                 <div class="detalle">${item.piezas} piezas</div>
             </div>
             <div class="foil-item-total">${formatearPYG(item.costo)}</div>
-            <button class="btn-eliminar-item" onclick="eliminarUV(${item.id})">🗑️</button>
+            <button class="btn-eliminar-item" onclick="eliminarUV(${item.id})" aria-label="Quitar">×</button>
         `;
         lista.appendChild(div);
     });
@@ -2461,7 +2591,7 @@ function renderizarPlotterPalabra() {
         total += item.total; 
         const div = document.createElement('div'); 
         div.className = 'foil-item'; 
-        div.innerHTML = `<div class="foil-item-info"><div class="nombre">Plotter ${item.tipo}</div><div class="detalle">${item.cantidad} palabras</div></div><div class="foil-item-total">${formatearPYG(item.total)}</div><button class="btn-eliminar-item" onclick="eliminarPlotterPalabra(${item.id})">🗑️</button>`; 
+        div.innerHTML = `<div class="foil-item-info"><div class="nombre">Plotter ${item.tipo}</div><div class="detalle">${item.cantidad} palabras</div></div><div class="foil-item-total">${formatearPYG(item.total)}</div><button class="btn-eliminar-item" onclick="eliminarPlotterPalabra(${item.id})"></button>`; 
         lista.appendChild(div); 
     }); 
     actualizarGranTotalTerminaciones();
@@ -2617,9 +2747,9 @@ function renderizarListaPrecios() {
     const contenedor = document.getElementById('contenedorPrecios');
     contenedor.innerHTML = '';
     const categorias = [
-        { key: 'impresion', titulo: '🎨 IMPRESIÓN', clase: 'impresion' },
-        { key: 'terminacion', titulo: '✂️ TERMINACIÓN', clase: 'terminacion' },
-        { key: 'uv', titulo: '💜 UV', clase: 'uv' }
+        { key: 'impresion', titulo: 'Impresión', clase: 'impresion' },
+        { key: 'terminacion', titulo: 'Terminaciones', clase: 'terminacion' },
+        { key: 'uv', titulo: 'UV', clase: 'uv' }
     ];
     categorias.forEach(cat => {
         const items = LISTA_PRECIOS[cat.key];
@@ -2657,6 +2787,25 @@ function filtrarPrecios() {
 // Inicializaciones
 calcularLibrito();
 inicializarEstampas();
+</script>
+<script>
+// pantallas chicas: barra fija con el precio de la pestaña activa (toca para ir al detalle)
+(function () {
+  const bar = document.createElement('button');
+  bar.type = 'button'; bar.className = 'barra-precio'; bar.hidden = true;
+  bar.innerHTML = '<span><small>Precio de venta</small><br><b></b></span><span>Ver detalle ↓</span>';
+  document.body.append(bar);
+  const caja = () => document.querySelector('.tab-content.activo .precio-final-box, .tab-content.activo .gran-total-box');
+  const actualizar = () => {
+    const c = caja(); if (!c) { bar.hidden = true; return; }
+    const r = c.getBoundingClientRect();
+    bar.querySelector('b').textContent = c.querySelector('.precio').textContent;
+    bar.hidden = r.top < innerHeight && r.bottom > 0;
+  };
+  bar.addEventListener('click', () => caja()?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  new MutationObserver(actualizar).observe(document.querySelector('.app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('scroll', actualizar, { passive: true }); addEventListener('resize', actualizar); actualizar();
+})();
 </script>
 </body>
 </html>
