@@ -117,6 +117,30 @@ function ajustarAHoja(w, h, nombre) {
     return [w * k, h * k];
 }
 
+// pdf-lib lee TrimBox y BleedBox (pdf.js solo da la CropBox). Se carga recién cuando hace falta.
+let pdfLibPromesa = null;
+function cargarPdfLib() {
+    if (window.PDFLib) return Promise.resolve(window.PDFLib);
+    if (!pdfLibPromesa) {
+        const fuentes = ['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'];
+        pdfLibPromesa = fuentes.reduce((prev, url) => prev.catch(() => new Promise((ok, mal) => {
+            const sc = document.createElement('script'); sc.src = url; sc.onload = () => window.PDFLib ? ok(window.PDFLib) : mal(); sc.onerror = () => { sc.remove(); mal(); }; document.head.append(sc);
+        })), Promise.reject()).catch(() => { pdfLibPromesa = null; return null; });
+    }
+    return pdfLibPromesa;
+}
+async function cajasPDF(bytes) {      // por página: {trim, bleed} en puntos PDF (x, y, ancho, alto), o null si no se pudo leer
+    try {
+        const PL = await Promise.race([cargarPdfLib(), new Promise(ok => setTimeout(() => ok(null), 6000))]); if (!PL) return null;
+        const doc = await PL.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+        return doc.getPages().map(pg => ({ trim: pg.getTrimBox(), bleed: pg.getBleedBox(), crop: pg.getCropBox() }));
+    } catch (e) { return null; }
+}
+function rectVista(vp, b) {           // caja PDF -> rectángulo en la página dibujada (respeta /Rotate)
+    const [x1, y1, x2, y2] = vp.convertToViewportRectangle([b.x, b.y, b.x + b.width, b.y + b.height]);
+    return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+}
+
 async function importarPDF(file, ext) {
     const buf = await file.arrayBuffer();
     const cabecera = new TextDecoder('latin1').decode(new Uint8Array(buf, 0, Math.min(1024, buf.byteLength)));
@@ -129,19 +153,37 @@ async function importarPDF(file, ext) {
     }
     if (!window.pdfjsLib) { const e = new Error('pdfjs'); e.mensaje = 'No cargó el lector de PDF. Revisá la conexión a internet y recargá la página.'; throw e; }
     const bytes = buf.slice(0);
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    const [pdf, cajas] = await Promise.all([pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise, cajasPDF(buf.slice(0))]);
+    let conSangrado = 0;
     const out = [];
     for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const vp = page.getViewport({ scale: 1 });
-        const realW = vp.width * PT_CM, realH = vp.height * PT_CM;
+        // tamaño real = TrimBox (el corte). Lo que sobra hasta la BleedBox es el sangrado que trae el archivo.
+        let trim = { x: 0, y: 0, w: vp.width, h: vp.height }, extra = S0();
+        const c = cajas && cajas[i - 1];
+        if (c) {
+            const recorte = (r) => { const x = Math.max(0, r.x), y = Math.max(0, r.y); return { x, y, w: Math.min(vp.width, r.x + r.w) - x, h: Math.min(vp.height, r.y + r.h) - y }; };
+            const t = recorte(rectVista(vp, c.trim)), b = recorte(rectVista(vp, c.bleed));
+            if (t.w > 1 && t.h > 1) {
+                trim = t;
+                extra = { t: Math.max(0, t.y - b.y) * PT_CM, l: Math.max(0, t.x - b.x) * PT_CM, r: Math.max(0, (b.x + b.w) - (t.x + t.w)) * PT_CM, b: Math.max(0, (b.y + b.h) - (t.y + t.h)) * PT_CM };
+                Object.keys(extra).forEach(k => { extra[k] = Math.round(extra[k] * 1000) / 1000; });
+            }
+        }
+        const realW = trim.w * PT_CM, realH = trim.h * PT_CM;
+        const tieneSangrado = extra.t + extra.r + extra.b + extra.l > 0.01;
+        if (tieneSangrado) conSangrado++;
         const id = E.nextAsset++;
-        E.assets.set(id, { kind: 'pdf', page, natW: vp.width, natH: vp.height, realW, realH, bytes, pageNum: i, cache: null, pend: null, version: 0 });
+        E.assets.set(id, { kind: 'pdf', page, natW: vp.width, natH: vp.height, trim, sangArchivo: extra, tieneSangrado, realW, realH, bytes, pageNum: i, cache: null, pend: null, version: 0 });
         const nombre = pdf.numPages > 1 ? `${file.name} · pág. ${i}` : file.name;
         const [w, h] = ajustarAHoja(realW, realH, nombre);
-        out.push(nuevoArte(id, nombre, w, h));
+        const o = nuevoArte(id, nombre, w, h);
+        if (tieneSangrado) { const k = w / realW; o.sang = { t: extra.t * k, r: extra.r * k, b: extra.b * k, l: extra.l * k }; o.modo = 'archivo'; }
+        out.push(o);
     }
-    if (pdf.numPages > 1) aviso(`Se agregaron las ${pdf.numPages} páginas de «${file.name}» a tamaño real.`);
+    if (pdf.numPages > 1) aviso(`Se agregaron las ${pdf.numPages} páginas de «${file.name}» a tamaño real${conSangrado ? ', con el sangrado que trae el archivo' : ''}.`);
+    else if (conSangrado) aviso(`«${file.name}» entró a su tamaño de corte, con el sangrado que trae el archivo.`);
     return out;
 }
 
@@ -257,18 +299,32 @@ function pintarArte(o, div) {
     const cw = Math.max(1, Math.round(totW * res)), ch = Math.max(1, Math.round(totH * res));
     const tw = Math.max(1, Math.round(o.w * s * res)), th = Math.max(1, Math.round(o.h * s * res));
     const R = Math.max(0, cw - L - tw), B = Math.max(0, ch - T - th);
-    const ladoFuente = Math.max(tw, th);
+    // la página PDF se dibuja más grande que el corte cuando tiene sangrado propio
+    const pagina = a.kind === 'pdf' && a.trim ? Math.max(a.natW / a.trim.w, a.natH / a.trim.h) : 1;
+    const ladoFuente = Math.max(cw, ch) * pagina;
     const src = fuente(a, ladoFuente);
     canvas.width = cw; canvas.height = ch;
     const ctx = canvas.getContext('2d');
     if (!src) { ctx.fillStyle = '#f1ece2'; ctx.fillRect(L, T, tw, th); div._geo = null; return; }
+    const esc = a.kind === 'pdf' ? src.width / a.natW : 1;                       // px de la fuente por punto PDF
+    const tr = a.kind === 'pdf' && a.trim ? a.trim : { x: 0, y: 0, w: a.kind === 'pdf' ? a.natW : src.width / esc, h: a.kind === 'pdf' ? a.natH : src.height / esc };
+    if (o.modo === 'archivo' && a.kind === 'pdf') {                                // sangrado tomado del propio archivo
+        const k = (o.rot % 180 ? o.h : o.w) / a.realW, ptPorCm = 1 / (k * PT_CM);
+        const sr = desrotar(sg, o.rot);
+        const rx = tr.x - sr.l * ptPorCm, ry = tr.y - sr.t * ptPorCm, rw = tr.w + (sr.l + sr.r) * ptPorCm, rh = tr.h + (sr.t + sr.b) * ptPorCm;
+        ctx.save(); ctx.translate(cw / 2, ch / 2); ctx.rotate(o.rot * Math.PI / 180);
+        const dw = o.rot % 180 ? ch : cw, dh = o.rot % 180 ? cw : ch;
+        ctx.drawImage(src, rx * esc, ry * esc, rw * esc, rh * esc, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+        div._geo = geo; div._s = s; return;
+    }
     // corte (trim) con la rotación aplicada
     const tc = document.createElement('canvas'); tc.width = tw; tc.height = th;
     const t = tc.getContext('2d');
     t.imageSmoothingQuality = 'high';
     t.translate(tw / 2, th / 2); t.rotate(o.rot * Math.PI / 180);
     const dw = o.rot % 180 ? th : tw, dh = o.rot % 180 ? tw : th;
-    t.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+    t.drawImage(src, tr.x * esc, tr.y * esc, tr.w * esc, tr.h * esc, -dw / 2, -dh / 2, dw, dh);
     ctx.drawImage(tc, L, T);
     // sangrado: estirar el borde o reflejarlo (espejo), por lado
     const pieza = (sx, sy, sw, sh, dx, dy, ddw, ddh, fx, fy) => {
@@ -289,6 +345,12 @@ function pintarArte(o, div) {
         pieza(0, th - 1, 1, 1, 0, T + th, L, B);                      pieza(tw - 1, th - 1, 1, 1, L + tw, T + th, R, B);
     }
     div._geo = geo; div._s = s;
+}
+
+function desrotar(sg, rot) {      // lados del sangrado en pantalla -> lados del archivo sin girar
+    let r = { ...sg };
+    for (let n = 0; n < (rot / 90) % 4; n++) r = { t: r.r, r: r.b, b: r.l, l: r.t };
+    return r;
 }
 
 // ---------------------------------------------------------------- render
@@ -493,7 +555,7 @@ function props() {
                 </div>
                 <label class="ed-check"><input type="checkbox" data-p="sangIgual"${E.sangIgual ? ' checked' : ''}> Igual en los 4 lados</label>
                 <div class="ed-botones ed-botones-chicos"><button type="button" class="ed-boton" data-acc="sang-0">Sin sangrado</button><button type="button" class="ed-boton" data-acc="sang-3">3 mm</button><button type="button" class="ed-boton" data-acc="sang-5">5 mm</button></div>
-                <label class="ed-campo ed-campo-full"><span>Cómo se rellena</span><select data-p="modo"><option value="estirar"${modo === 'estirar' ? ' selected' : ''}>Estirar el borde</option><option value="espejo"${modo === 'espejo' ? ' selected' : ''}>Espejo del borde</option>${modo ? '' : '<option value="" selected>Mezclado</option>'}</select></label>
+                <label class="ed-campo ed-campo-full"><span>Cómo se rellena</span><select data-p="modo"><option value="estirar"${modo === 'estirar' ? ' selected' : ''}>Estirar el borde</option><option value="espejo"${modo === 'espejo' ? ' selected' : ''}>Espejo del borde</option>${artes.every(o => E.assets.get(o.asset).tieneSangrado) ? `<option value="archivo"${modo === 'archivo' ? ' selected' : ''}>El que trae el archivo</option>` : ''}${modo ? '' : '<option value="" selected>Mezclado</option>'}</select></label>
                 <label class="ed-check"><input type="checkbox" data-p="marcas"${artes.every(o => o.marcas) ? ' checked' : ''}> Marcas de corte en las esquinas</label>`;
         }
         h += `<h3>${sel.length === 1 ? 'Alinear con la hoja' : 'Alinear entre sí'}</h3>${botonesAlinear('Alinear')}
@@ -581,12 +643,13 @@ function duplicarObjs(lista, dx, dy) {
 }
 function duplicar() {
     const sel = seleccionados(); if (!sel.length) return;
-    let d = E.ultimoDup;
+    const u = E.ultimoDup;
+    let d = u && u.ids.length === E.sel.size && u.ids.every(id => E.sel.has(id)) ? u : null;
     if (!d) {                                   // primera vez: pegado a la derecha; si no entra, abajo
         const c = unir(sel.map(o => caja(o, true)));
         d = c.x + c.w * 2 <= E.hoja.w + 1e-6 ? { dx: c.w, dy: 0 } : { dx: 0, dy: c.h };
     }
-    guardar(); duplicarObjs(sel, d.dx, d.dy); E.ultimoDup = d; todo();
+    guardar(); const copias = duplicarObjs(sel, d.dx, d.dy); E.ultimoDup = { dx: d.dx, dy: d.dy, ids: copias.map(c => c.id) }; todo();
 }
 function copiar(cortar) {
     const sel = seleccionados(); if (!sel.length) return;
@@ -698,7 +761,17 @@ function cambioProp(input) {
     }
     if (k === 'hw' || k === 'hh') { const v = num(input.value); if (v > 0) hoja(k === 'hw' ? v : E.hoja.w, k === 'hh' ? v : E.hoja.h); return; }
     const sel = seleccionados();
-    if (k === 'modo') { if (!input.value) return; guardar(); sel.forEach(o => { if (!esLinea(o)) o.modo = input.value; }); return todo(); }
+    if (k === 'modo') {
+        if (!input.value) return; guardar();
+        sel.forEach(o => {
+            if (esLinea(o)) return;
+            const a = E.assets.get(o.asset);
+            if (input.value === 'archivo' && !a.tieneSangrado) return;
+            if (input.value === 'archivo' && !(o.sang.t || o.sang.r || o.sang.b || o.sang.l)) { const k = (o.rot % 180 ? o.h : o.w) / a.realW, f = a.sangArchivo; let sg = { t: f.t * k, r: f.r * k, b: f.b * k, l: f.l * k }; for (let n = 0; n < o.rot / 90; n++) sg = { t: sg.l, r: sg.t, b: sg.r, l: sg.b }; o.sang = sg; }
+            o.modo = input.value;
+        });
+        return todo();
+    }
     if (k === 'marcas') { guardar(); sel.forEach(o => { if (!esLinea(o)) o.marcas = input.checked; }); return todo(); }
     const v = num(input.value); if (v == null) return;
     if (k.startsWith('s-')) return ponerSangrado(k.slice(2), Math.max(0, v));
@@ -825,7 +898,7 @@ function alSoltar(e) {
     if (!d) return;
     try { D.vista.releasePointerCapture(e.pointerId); } catch (_) { }
     if (d.tipo === 'mover') {
-        if (d.cambio) { guardar(d.antes); if (d.dup) E.ultimoDup = { dx: d.dx, dy: d.dy }; }
+        if (d.cambio) { guardar(d.antes); if (d.dup) E.ultimoDup = { dx: d.dx, dy: d.dy, ids: [...E.sel] }; }
         else if (d.dup) { E.objs = E.objs.filter(o => !E.sel.has(o.id)); E.sel = new Set(); }
         else if (d.clic && E.sel.size > 1) E.sel = new Set([d.clic]);     // clic sin arrastrar dentro de un grupo: queda solo ese
     } else if (d.tipo === 'escala' || d.tipo === 'punto') { if (d.cambio) guardar(d.antes); }
